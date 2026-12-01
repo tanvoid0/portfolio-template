@@ -1,0 +1,164 @@
+---
+/**
+ * The files under a downloads slide: the builds, the install one-liners, the
+ * older versions and the links. Everything a visitor needs once they have
+ * decided they want it, which is why it sits below the slide's picture and
+ * pitch rather than competing with them.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import { installCommands, type ReleaseHistory } from '@lib/github';
+import { countedHref } from '@lib/downloads';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { fill, ui } from '../data/ui';
+import { PLATFORM_ICON, archLabel, size, sortAssets } from '../data/release-format';
+import type { Project } from '../data/types';
+
+export interface Props {
+  project: Project;
+  history: ReleaseHistory;
+}
+const { project, history } = Astro.props;
+const { latest, previous } = history;
+
+const en = (value: unknown) => ts(value as never, baseLocale);
+const install = installCommands(latest.body);
+---
+
+<div class="border-t border-line p-6 sm:p-10">
+  <p class="readout text-[0.75rem] text-data">
+    {latest.tag}
+    {latest.publishedAt && <span class="text-ink-faint"> · {latest.publishedAt}</span>}
+  </p>
+
+  <ul class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+    {
+      sortAssets(latest.assets).map((asset) => (
+        <li class="min-w-0">
+          {/* The whole row is the link. A download is the only action on it,
+              and a 44px target beats a 13px icon. */}
+          <a
+            href={countedHref(asset.url)}
+            rel="nofollow noopener noreferrer"
+            class="flex h-full items-center gap-3 border border-line bg-hull-2 px-4 py-3 transition-colors hover:border-line-bright hover:bg-hull"
+          >
+            <Icon name={asset.platform ? PLATFORM_ICON[asset.platform] : 'download'} size={16} class="shrink-0 text-ink-dim" />
+            <span class="min-w-0 flex-1">
+              <span class="block font-mono text-[0.8rem] text-ink">
+                {asset.platform ? (
+                  <>
+                    <T text={ui.downloads.platformLabel[asset.platform]} />
+                    {archLabel(asset) && <span class="text-ink-dim"> · {archLabel(asset)}</span>}
+                  </>
+                ) : (
+                  asset.name
+                )}
+              </span>
+              <span class="block truncate font-mono text-[0.68rem] text-ink-faint">
+                {asset.platform ? `${asset.name} · ${size(asset.size)}` : size(asset.size)}
+              </span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  {/* For a server these ARE the download: a tarball still has to be put on the
+      PATH by hand. */}
+  {
+    install.length > 0 && (
+      <div class="mt-6 border-t border-line pt-6">
+        <T as="p" text={ui.downloads.installTitle} class="placard text-amber" />
+        <div class="mt-3 flex flex-col gap-2">
+          {install.map((entry) => (
+            <div>
+              <p class="font-mono text-[0.68rem] text-ink-faint">
+                <T text={ui.downloads.shellLabel[entry.shell]} />
+              </p>
+              <div class="relative mt-1">
+                <pre class="overflow-x-auto border border-line bg-void py-3 pl-4 pr-12 font-mono text-[0.72rem] text-ink-dim"><code>{entry.command}</code></pre>
+                <button
+                  type="button"
+                  data-copy={entry.command}
+                  aria-label={en(ui.downloads.copy)}
+                  data-label-copy={en(ui.downloads.copy)}
+                  data-label-copied={en(ui.downloads.copied)}
+                  class="absolute right-2 top-2 inline-flex items-center justify-center border border-line bg-void p-1.5 text-ink-faint transition-colors hover:text-ink focus-visible:text-ink"
+                >
+                  <Icon name="copy" size={14} class="js-copy-idle" />
+                  <Icon name="check" size={14} class="js-copy-done hidden text-data" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    )
+  }
+
+  {
+    previous.length > 0 && (
+      <details class="group mt-6 border-t border-line pt-6">
+        <summary class="cursor-pointer py-1 font-monotext-[0.72rem] text-ink-dim marker:text-ink-faint hover:text-ink">
+          {fill(en(ui.downloads.previousTitle), { n: previous.length })}
+        </summary>
+        <ul class="mt-3 flex flex-col gap-1">
+          {previous.map((release) => (
+            <li>
+              <a
+                href={release.url}
+                rel="noopener noreferrer"
+                target="_blank"
+                class="flex flex-wrap items-baseline gap-x-3 py-1 font-mono text-[0.72rem] text-ink-dim hover:text-ink"
+              >
+                <span class="text-data">{release.tag}</span>
+                <span class="text-ink-faint">{release.publishedAt}</span>
+                <span class="text-ink-faint">{fill(en(ui.downloads.fileCount), { n: release.assets.length })}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    )
+  }
+
+  <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-line pt-5 font-mono text-[0.68rem] text-ink-faint">
+    {/* Below two, the count is the author's own test download and says nothing. */}
+    {latest.downloads > 1 && <span class="text-data">{fill(en(ui.downloads.count), { n: latest.downloads })}</span>}
+    <a href={latest.url} rel="noopener noreferrer" target="_blank" class="inline-flex min-h-6 items-center gap-1.5 hover:text-ink">
+      <Icon name="external" size={12} />
+      <T text={ui.downloads.notes} />
+    </a>
+    <a href={project.repoUrl} rel="noopener noreferrer" target="_blank" class="inline-flex min-h-6 items-center gap-1.5 hover:text-ink">
+      <Icon name="github" size={12} />
+      <T text={ui.projects.repo} />
+    </a>
+  </div>
+</div>
+
+<script>
+  /* Bundled to an external file by Astro, so the CSP stays at
+     `script-src 'self'`. One delegated listener covers every install block on
+     the page, however many release panels render. */
+  document.addEventListener('click', async (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLButtonElement>('[data-copy]');
+    if (!button) return;
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy ?? '');
+    } catch {
+      return; // No clipboard access (insecure context, denied): leave the button untouched.
+    }
+    const idle = button.querySelector('.js-copy-idle');
+    const done = button.querySelector('.js-copy-done');
+    idle?.classList.add('hidden');
+    done?.classList.remove('hidden');
+    if (button.dataset.labelCopied) button.setAttribute('aria-label', button.dataset.labelCopied);
+    window.setTimeout(() => {
+      idle?.classList.remove('hidden');
+      done?.classList.add('hidden');
+      if (button.dataset.labelCopy) button.setAttribute('aria-label', button.dataset.labelCopy);
+    }, 1500);
+  });
+</script>

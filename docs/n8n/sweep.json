@@ -1,0 +1,725 @@
+{
+  "name": "Portfolio: Sweep",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "dcd8769c-e74c-4316-9597-600538b43fab",
+      "name": "Monday 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "portfolio",
+        "options": {}
+      },
+      "id": "a3d5986c-cd85-4e43-bb06-96eba1186301",
+      "name": "On record or status change",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        220
+      ],
+      "notes": "N8N_WEBHOOK_URL in the app points here. A private.updated event re-screens parked rows; application.status is noted in the digest.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c5c19f20-14dc-4f34-a6cd-8ace6ae1c5e6",
+              "name": "base",
+              "value": "http://127.0.0.1:4333",
+              "type": "string"
+            },
+            {
+              "id": "8c26ec9f-0aee-43ef-8775-9e43c00058d1",
+              "name": "staleDays",
+              "value": "14",
+              "type": "string"
+            },
+            {
+              "id": "3387ba15-80d9-4765-b810-747c03c584d3",
+              "name": "chatId",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0ffefec7-dcff-4ac0-a829-e789f1fbd59d",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "notes": "Edit here, nowhere else. base is your local site; point it at the production URL to use the deployed one.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/overview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "90ab4982-7b6d-48fe-be58-b1cfde2c59f9",
+      "name": "Is it up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The first node of every workflow: refuse to run against a server that is\n// not there, or against the dev JSON file when the production record was meant.\nconst r = $input.first().json;\nif (!r || r.ok !== true) throw new Error('Portfolio is not answering at ' + $('Settings').first().json.base + '. Start pnpm dev first.');\nconst store = JSON.stringify(r).toLowerCase();\nif (!store.includes('mongo')) throw new Error('The dev server is on the JSON file store, not MongoDB. Set DATABASE_URI before running this.');\nreturn [{ json: { checked: true } }];\n"
+      },
+      "id": "6ada5f19-6eb9-4e1a-8c52-2b6c97698d0f",
+      "name": "Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "bb69218f-0eb4-4e89-83c4-e3f4e2deeefc",
+      "name": "List applications",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nconst today = new Date().toISOString().slice(0, 10);\nconst stale = new Date(Date.now() - Number(s.staleDays) * 86400000).toISOString().slice(0, 10);\nconst soon = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);\nconst apps = $input.first().json.applications ?? [];\nconst chase = [], interviews = [], due = [];\nfor (const a of apps) {\n  const status = a.status ?? 'draft';\n  if (status === 'applied' && (a.appliedAt ?? a.updatedAt.slice(0, 10)) <= stale && (!a.followUpAt || a.followUpAt < today)) {\n    chase.push({ ...a, followUpAt: today });\n  }\n  if (status === 'interview' && a.followUpAt && a.followUpAt <= soon) interviews.push(a);\n  if (a.followUpAt && a.followUpAt <= today && !['rejected', 'withdrawn'].includes(status)) due.push(a);\n}\nreturn [{ json: { chase, interviews, due, drafts: apps.filter((a) => (a.status ?? 'draft') === 'draft').length } }];\n"
+      },
+      "id": "ee02f40d-1700-406d-9c2c-f2aca702479a",
+      "name": "What is due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.first().json.chase.map((a) => ({ json: { application: a } }));"
+      },
+      "id": "6c027466-164b-42b2-96b5-e28e2a457aba",
+      "name": "One item per chase",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ application: $json.application }) }}"
+      },
+      "id": "a06b312c-3018-43b3-b587-c3a345844d0a",
+      "name": "Mark it due",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Only followUpAt moves. Status is a person's call.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/overview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "89606fb2-29bf-4c7c-9ff5-05389fbe37ea",
+      "name": "Overview",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Titles and names come from adverts, and Telegram reads this message as HTML.\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst s = $('Settings').first().json;\nconst d = $('What is due').first().json;\nconst ov = $input.first().json;\nconst link = (a) => `${s.base}/dashboard/cv/${encodeURIComponent(a.id)}`;\nconst health = (ov.health ?? []).filter((h) => h.status && h.status !== 'ok').map((h) => esc(`${h.label ?? h.id ?? ''}: ${h.detail ?? h.status}`));\nconst text = [\n  `<b>Weekly sweep</b> ${new Date().toISOString().slice(0, 10)}`,\n  d.chase.length ? `<b>Gone quiet</b> (applied ${s.staleDays}+ days ago, now due)\\n` + d.chase.map((a) => `${esc(a.company)}: ${esc(a.role)}\\n${link(a)}`).join('\\n') : 'Nothing has gone quiet.',\n  d.interviews.length ? `<b>Interviews within 3 days</b>\\n` + d.interviews.map((a) => `${esc(a.company)}: ${esc(a.role)} on ${esc(a.followUpAt)}`).join('\\n') : '',\n  d.due.length ? `<b>Due today or overdue</b>: ${d.due.length}` : '',\n  `Drafts not sent: ${d.drafts}`,\n  health.length ? `<b>Health</b>\\n${health.join('\\n')}` : '',\n].filter(Boolean).join('\\n\\n');\nreturn [{ json: { text } }];\n"
+      },
+      "id": "46299d74-0b3f-4b7b-b451-6f4ce7b10a54",
+      "name": "Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "4b467547-5e77-4e7e-b84f-e614dbd924c9",
+      "name": "Telegram digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2640,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "4007172b-a4db-4981-9bba-d36abebaa783",
+              "leftValue": "={{ $json.body.event }}",
+              "rightValue": "private.updated",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d1c9d2da-bc37-4930-8854-5a68fb21bff1",
+      "name": "Which event",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "2aaef123-1260-4024-8147-a0c4ef76156e",
+      "name": "List inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        440
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const jobs = $input.first().json.jobs ?? [];\nreturn jobs.filter((j) => j.fit && ['authorisation', 'location', 'open'].some((k) => j.fit.constraints?.[k]?.verdict === 'no'))\n  .map((j) => ({ json: { id: j.id } }));\n"
+      },
+      "id": "2cf44c26-017f-418a-a292-51e9c81b0f8f",
+      "name": "Parked rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        440
+      ],
+      "notes": "A changed notice period or salary line can un-park a row. Each re-read is a fresh model call, deliberately.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "84621f57-0ff2-4d9b-a32b-4dd9050c898e",
+      "name": "Each parked row",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        3600,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "0a3d47cb-8b41-4d97-87cd-e4c1964567d1",
+      "name": "Read the advert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        660
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id: $json.job.id, jobAd: $json.job.description, company: $json.job.company, role: $json.job.title, refresh: true }) }}"
+      },
+      "id": "e4768d41-f6ad-465f-8007-e3d2edab9a65",
+      "name": "Assess again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        660
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Registrar"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "amount": 30,
+        "unit": "seconds"
+      },
+      "id": "35bb3fec-09e8-427a-b3ab-c4f3392d4fc9",
+      "name": "Breathe",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4320,
+        660
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const before = $('Parked rows').all().length;\nconst after = $input.all().map((i) => i.json).filter((r) => r.ok && !['authorisation', 'location', 'open'].some((k) => r.fit?.constraints?.[k]?.verdict === 'no')).length;\nreturn [{ json: { text: `<b>Record changed</b>: re-screened ${before} parked rows, ${after} now reachable.` } }];\n"
+      },
+      "id": "0de58be3-ffed-4a74-b93e-0a55ef6ace4d",
+      "name": "Refresh digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "c094970a-ce79-4077-86a3-4b769dc6dcdf",
+      "name": "Telegram refresh",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4800,
+        440
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Monday 08:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Is it up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it up": {
+      "main": [
+        [
+          {
+            "node": "Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard": {
+      "main": [
+        [
+          {
+            "node": "List applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List applications": {
+      "main": [
+        [
+          {
+            "node": "What is due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What is due": {
+      "main": [
+        [
+          {
+            "node": "Overview",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "One item per chase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Overview": {
+      "main": [
+        [
+          {
+            "node": "Digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest": {
+      "main": [
+        [
+          {
+            "node": "Telegram digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per chase": {
+      "main": [
+        [
+          {
+            "node": "Mark it due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On record or status change": {
+      "main": [
+        [
+          {
+            "node": "Which event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which event": {
+      "main": [
+        [
+          {
+            "node": "List inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List inbox": {
+      "main": [
+        [
+          {
+            "node": "Parked rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parked rows": {
+      "main": [
+        [
+          {
+            "node": "Each parked row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each parked row": {
+      "main": [
+        [
+          {
+            "node": "Refresh digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the advert": {
+      "main": [
+        [
+          {
+            "node": "Assess again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assess again": {
+      "main": [
+        [
+          {
+            "node": "Breathe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Breathe": {
+      "main": [
+        [
+          {
+            "node": "Each parked row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refresh digest": {
+      "main": [
+        [
+          {
+            "node": "Telegram refresh",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Etc/UTC"
+  },
+  "meta": {
+    "description": "Monday: flag applications that went quiet, list interviews, report health. On a record change, re-screen parked rows."
+  }
+}

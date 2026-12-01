@@ -1,0 +1,202 @@
+---
+/**
+ * Two halves: write to me, and ask for the record.
+ *
+ * The access half is the point of the site — the public page is a summary and
+ * the detail is released by an issued link — so it says exactly what a link
+ * is, before anybody has to ask.
+ */
+import settings from '@instance/settings.json' with { type: 'json' };
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import { t, ts, type L10n } from '@lib/i18n';
+import { baseLocale, locales } from '../data/locales';
+import { fill, ui } from '../data/ui';
+import type { Profile } from '../data/types';
+
+export interface Props {
+  profile: Profile;
+}
+const { profile } = Astro.props;
+
+/* With Google Analytics enabled the public pages can set a cookie on consent,
+   so the "nothing sets any" line below would no longer be true. Swap to the
+   variant that states the opt-in instead. */
+const analytics = Boolean(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
+const haveLink = analytics ? ui.contact.haveLinkAnalytics : ui.contact.haveLink;
+
+/* mailto bodies are built in the base locale: the mail client gets one string
+   and the recipient reads it in whatever language they wrote to me in. */
+const enquiry = `mailto:${profile.email}?subject=${encodeURIComponent(
+  ts(ui.contact.enquirySubject, baseLocale),
+)}&body=${encodeURIComponent(ts(ui.contact.enquiryBody, baseLocale))}`;
+
+const access = `mailto:${profile.email}?subject=${encodeURIComponent(
+  ts(ui.contact.accessSubject, baseLocale),
+)}&body=${encodeURIComponent(ts(ui.contact.accessBody, baseLocale))}`;
+
+type Row = {
+  label: L10n;
+  value: L10n;
+  href?: string;
+  icon: 'mail' | 'location' | 'github' | 'linkedin' | 'key' | 'clock';
+};
+const all: Row[] = [
+  { label: ui.contact.email, value: profile.email, href: `mailto:${profile.email}`, icon: 'mail' },
+  { label: ui.contact.based, value: profile.locationRegion, icon: 'location' },
+  {
+    label: ui.contact.github,
+    value: profile.github.replace(/^https?:\/\/(www\.)?/, ''),
+    href: profile.github,
+    icon: 'github',
+  },
+  /* The profile a recruiter checks next to the CV. It was only in the footer
+     and the structured data, never in the list someone reads to reach you. */
+  ...(profile.linkedin
+    ? [
+        {
+          label: ui.contact.linkedin,
+          value: profile.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, ''),
+          href: profile.linkedin,
+          icon: 'linkedin' as const,
+        },
+      ]
+    : []),
+  { label: ui.contact.workAuth, value: profile.workAuth, icon: 'key' },
+  { label: ui.contact.notice, value: profile.noticePeriod, icon: 'clock' },
+];
+const rows = all.filter((row) => row.value);
+
+/* Promising a link nobody can issue is worse than not offering one. */
+const accessLinks = (settings as { accessLinks?: boolean }).accessLinks;
+---
+
+<div class="grid gap-x-8 gap-y-20 lg:grid-cols-12">
+  <!-- ── Direct ──────────────────────────────────────────────────────── -->
+  <section class="reveal lg:col-span-6">
+    <T as="h3" text={ui.contact.directTitle} class="display-md text-ink" />
+    <T as="p" text={ui.contact.directLead} class="mt-5 max-w-[48ch] text-ink" />
+
+    <dl class="mt-7">
+      {
+        rows.map((row) => (
+          <div class="grid gap-x-6 gap-y-0.5 py-2.5 sm:grid-cols-[11rem_1fr]">
+            <dt class="flex items-center gap-2 self-start text-ink-faint">
+              <Icon name={row.icon} size={16} class="shrink-0" />
+              <T text={row.label} />
+            </dt>
+            <dd class="min-w-0 break-words text-ink">
+              {row.href ? (
+                <a
+                  href={row.href}
+                  rel={row.href.startsWith('http') ? 'noopener noreferrer me' : undefined}
+                  target={row.href.startsWith('http') ? '_blank' : undefined}
+                  class="text-amber underline underline-offset-4 hover:text-ink"
+                >
+                  <T text={row.value as never} />
+                </a>
+              ) : (
+                <T text={row.value as never} />
+              )}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+
+    <a href={enquiry} class="btn btn-primary mt-7">
+      <Icon name="mail" size={16} />
+      <T text={ui.contact.directTitle} />
+    </a>
+
+    <T
+      as="p"
+      text={fill(ts(ui.contact.mailtoFallback, baseLocale), { email: profile.email })}
+      class="mt-3 text-sm text-ink-faint"
+    />
+
+    <!-- The CV. `/cv` is a standalone ATS document built from public content
+         only — see `pages/Cv.astro` for what that excludes and why. It opens in
+         a new tab because it is a document rather than a page of this site, and
+         a reader who saves it should still have the site behind them. -->
+    <div class="mt-14">
+      <T as="h4" text={ui.contact.cvTitle} class="heading-comment" />
+      <T as="p" text={ui.contact.cvLead} class="mt-2 max-w-[48ch] text-ink-dim" />
+      <a href="/cv" target="_blank" rel="noopener" class="btn mt-4">
+        <Icon name="download" size={16} />
+        <T text={ui.contact.cvCta} />
+      </a>
+      <T as="p" text={ui.contact.cvNote} class="mt-3 text-sm text-ink-faint" />
+    </div>
+
+    <!-- The print stylesheet has always been here, doing the unfashionable
+         thing properly: it drops the artwork and lays the page out as a text
+         record. A recruiter who wants that has to guess it exists, so this
+         says so. `no-print` because a print button on a printout is litter. -->
+    <div class="no-print mt-8 hidden" data-print-block>
+      <button type="button" data-print class="btn">
+        <Icon name="printer" size={14} />
+        <T text={ui.contact.printCta} />
+      </button>
+      <T as="p" text={ui.contact.printNote} class="mt-3 text-sm text-ink-faint" />
+    </div>
+  </section>
+
+  <!-- ── Gated record ────────────────────────────────────────────────── -->
+  {accessLinks && <section class="reveal bg-hull p-6 sm:p-10 lg:col-span-5 lg:col-start-8 lg:self-start" style="--reveal-delay: 100ms">
+    <T as="h3" text={ui.contact.accessTitle} class="display-md text-ink" />
+    <T as="p" text={ui.contact.accessLead} class="mt-5 text-ink" />
+
+    <ul class="mt-6 space-y-3">
+      {
+        (t(ui.contact.accessPoints, baseLocale) ?? []).map((point) => (
+          <li class="flex gap-3 text-ink-dim">
+            <span class="mt-1 shrink-0 text-signal" aria-hidden="true">
+              <Icon name="check" size={16} />
+            </span>
+            {point}
+          </li>
+        ))
+      }
+    </ul>
+
+    <a href={access} class="btn mt-7">
+      <Icon name="key" size={16} />
+      <T text={ui.contact.accessCta} />
+    </a>
+
+    <!-- The link sits inside the sentence rather than after it: `{privacy}` is
+         where the phrase belongs in this language, and a translation is free to
+         put it somewhere else. -->
+    <p class="mt-8 text-sm text-ink-faint">
+      {
+        locales.map((locale) => {
+          const [before, after] = ts(haveLink, locale.code).split('{privacy}');
+          return (
+            <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+              {before}
+              <a href="/privacy" class="text-amber underline underline-offset-4 hover:text-ink">
+                {ts(ui.contact.privacyLink, locale.code)}
+              </a>
+              {after}
+            </span>
+          );
+        })
+      }
+    </p>
+  </section>}
+</div>
+
+<script>
+  /* Bundled to an external file by Astro, so the CSP stays at
+     `script-src 'self'` — an inline handler would need an allowance this site
+     deliberately does not grant.
+
+     The block ships hidden and this is what reveals it: a button that does
+     nothing when pressed is worse than no button, and with no JavaScript at
+     all Ctrl+P still reaches the same stylesheet. */
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-print]')) {
+    button.addEventListener('click', () => window.print());
+    button.closest<HTMLElement>('[data-print-block]')?.classList.remove('hidden');
+  }
+</script>

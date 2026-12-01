@@ -1,0 +1,32 @@
+---
+/**
+ * The CV and cover-letter screen.
+ *
+ * One template, two routes: the two documents are the same form over the same
+ * application and differ only in what they build, so `kind` is the whole of the
+ * difference. The screen itself is a Preact app — `dashboard/document/`,
+ * mounted into the root below — because three of the dashboard's screens had
+ * outgrown vanilla DOM and this is the one where the send gate and the
+ * printed-file read-back both needed a panel of their own to live in.
+ *
+ * It is mounted by an ordinary module script rather than a `client:*` directive
+ * on purpose: the directive injects an inline hydration bootstrap, and this
+ * dashboard's CSP is `script-src 'self'` with no inline grant (vercel.json).
+ * Every other screen already mounts its behaviour from an external module the
+ * same way, so this keeps the one CSP the whole dashboard answers to.
+ */
+export interface Props {
+  kind: 'cv' | 'letter';
+  /** The application this screen is for, straight off the route. Absent means a new one. */
+  id?: string;
+}
+
+const { kind, id } = Astro.props;
+---
+
+<div data-doc-root data-doc-kind={kind} data-doc-id={id}></div>
+
+<script>
+  import { mountDocumentScreen } from './dashboard/document/mount';
+  mountDocumentScreen();
+</script>

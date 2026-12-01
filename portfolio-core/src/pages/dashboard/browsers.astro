@@ -1,0 +1,64 @@
+---
+/**
+ * Paired browsers: the Page Relay extension, and what it is allowed to do.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import Icon from '@profile/components/Icon.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { alert } from '@core/ui/alert';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Browsers" active="browsers">
+  <!-- Browsers -->
+  <!--
+  Pairing lives here rather than on the Assistant tab because it is
+  credential management: it mints a secret worth both API keys, and it
+  is the only screen that can take one browser offline. The Assistant
+  keeps a read-only strip of the ones that are still paired.
+
+  The host lists shown are what each browser REPORTED about itself. The
+  server cannot read an extension's allowlist - that asymmetry is the
+  security model - so this is a readout, never a control.
+  -->
+  <PageHeader title="Browsers">
+    Browsers the assistant may drive through the Page Relay extension. Each one holds a single
+    device secret it exchanges for the current settings, so rotating an API key never means
+    visiting them all, and unpairing one takes that laptop offline without touching the rest.
+    <button slot="actions" type="button" data-browser-pair class={button({ variant: 'primary' })}>
+      <Icon name="wrench" size={15} />
+      Connect a browser
+    </button>
+  </PageHeader>
+
+  <!-- Shown once, immediately after minting, and never again. -->
+  <div data-browser-pairing hidden class={alert({ tone: 'notice', size: 'md', class: 'mb-4' })}>
+    <p class="text-xs leading-relaxed text-ink-faint">
+      Paste this into the Page Relay extension's <strong>Connect this browser</strong> box. It is
+      shown once. It sets the server, both API keys and the sites that browser may read. Anyone
+      holding it can pair a browser of their own, so treat it as a password.
+    </p>
+    <code
+      data-browser-code
+      class="mt-2 block break-all bg-void p-2 font-mono text-[0.7rem] text-ink"
+    ></code>
+    <button type="button" data-browser-copy class={button({ size: 'sm', class: 'mt-2' })}>Copy</button>
+  </div>
+
+  <section class="panel p-4">
+    <div data-browser-list class="text-sm text-ink-dim">Checking&hellip;</div>
+  </section>
+
+  <p class="mt-4 max-w-2xl text-xs leading-relaxed text-ink-faint">
+    <strong>Unpair</strong> revokes the secret immediately and keeps the record, so the row can still
+    say what stopped working and when it was last seen. <strong>Delete</strong> removes the record
+    outright. Do that once the history is no longer worth keeping.
+  </p>
+
+  <script>
+    import { initBrowsers } from '@core/scripts/dashboard/browsers';
+    initBrowsers();
+  </script>
+</DashboardShell>

@@ -1,0 +1,43 @@
+# What `vercel deploy` must never upload from this computer. A deploy from a Git
+# repository only ever sees committed files; a deploy from the folder sees
+# everything not listed here.
+
+# secrets
+**/.env
+**/.env.*
+!**/.env.example
+
+# the local copy of the private record, and other private files
+**/.data
+instance/private
+**/JOB
+**/portfolio-backup*.json
+**/backup-before-split-*.json
+**/cv.pdf
+
+# rebuilt on the server
+**/node_modules
+**/dist
+**/.astro
+**/.vercel
+.claude
+
+# Documents about a person: CVs, certificates, exports. Anything meant to be
+# public goes in instance/public/.
+*.pdf
+*.doc
+*.docx
+*.rtf
+*.odt
+*.pages
+*cv*.txt
+*CV*.txt
+*resume*.txt
+*Resume*.txt
+*LinkedInDataExport*
+*.csv
+!instance/public/**/*.csv
+!instance/public/**/*.pdf
+
+# `pnpm shoot` pictures, the dashboard ones included.
+docs/screenshots

@@ -1,0 +1,253 @@
+---
+/**
+ * The release shelf: every project that ships a binary, and the binary.
+ *
+ * A repository link asks the reader to find the Releases tab, work out which of
+ * many files is the one for their machine, and trust that the newest tag is
+ * the one they want. This page answers all three in one screen, per project.
+ *
+ * Nothing is hand-maintained. The list is whatever `content.projects` links to
+ * that has a published release with a file attached, read from GitHub at BUILD
+ * time — so a project that starts shipping installers appears here on the next
+ * deploy without an edit, and one that never has simply never shows up.
+ *
+ * Because it is build-time, the version shown is the version at the last
+ * deploy. The tag is printed for exactly that reason, and every card carries a
+ * link to the release page, which is always current.
+ *
+ * A profile-owned route, declared in `profile.config.mjs`.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Section from '../components/Section.astro';
+import Footer from '../components/Footer.astro';
+import DownloadsGrid from '../components/DownloadsGrid.astro';
+import T from '@core/components/T.astro';
+import type { ReleaseAsset, ReleaseHistory } from '@lib/github';
+import { expandApps, releaseHistories } from '../data/apps';
+import { PLATFORM_ORDER, size, sortAssets } from '../data/release-format';
+import { ts } from '@lib/i18n';
+import { clamp } from '@lib/format';
+import { baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import { getSiteContent } from '../content';
+import { assetsFor } from '../data/showcase';
+import type { Project } from '../data/types';
+
+export const prerender = true;
+
+const content = await getSiteContent();
+const { profile } = content;
+/* Same rule as the project pages: nothing unfinished, or its link has nowhere to go. */
+const projects = content.projects.filter((project) => project.status === 'live');
+
+const en = (value: unknown) => ts(value as never, baseLocale);
+const site = Astro.site!.href.replace(/\/$/, '');
+
+/* A grouped project becomes one card per app. */
+const shelfProjects = expandApps(projects);
+const histories = await releaseHistories(shelfProjects);
+
+/* Project order is the record's order, not GitHub's — the projects section
+   already decides what leads, and a downloads page that reorders it is a second
+   opinion about the same thing. */
+const shelf: { project: Project; history: ReleaseHistory }[] = shelfProjects.flatMap((project) => {
+  const history = histories.get(project.slug);
+  return history ? [{ project, history }] : [];
+});
+
+/** Absolute. A schema URL that starts with a slash is not a URL. */
+const abs = (path: string) => new URL(path, Astro.site).href;
+
+/** The card's own anchor, and the id of the application entity that describes it. */
+const anchor = (slug: string) => `${site}/downloads#${slug}`;
+
+/** "A", "A and B", "A, B and C". Base locale only, like everything in <head>. */
+const listOf = (items: readonly string[]): string =>
+  items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0] ?? '';
+
+/** The platforms a set of files was built for, named as a person writes them. */
+const platformsOf = (assets: readonly ReleaseAsset[]): string[] =>
+  PLATFORM_ORDER.filter(
+    (platform) => platform && assets.some((asset) => asset.platform === platform),
+  ).map((platform) => en(ui.downloads.platformLabel[platform]));
+
+/* ── What the page is about, in the words somebody would type ──────────────
+   None of this is written down. The programs, their versions and the machines
+   they run on are whatever GitHub returned above, so the day a project ships
+   its first macOS build the title says macOS. A hand-written title would be
+   the one line on the page that can quietly go stale, and "download <program>
+   for <platform>" is the query this page exists to answer. */
+const appNames = shelf.map(({ project }) => project.name);
+const platformNames = platformsOf(shelf.flatMap(({ history }) => history.latest.assets));
+
+/* A result title is cut at about sixty characters, mid-word. So the longest
+   candidate that FITS wins, rather than clamping the richest one and hoping.
+   The "for <platforms>" candidate only exists when there is a platform to
+   name — an all-unlabelled shelf must not print "Download Foo for ".
+
+   Past three or four programs no title can name them all and still fit, and
+   the fourth one landing must not silently demote the page to "Downloads —
+   <name>", which says nothing anybody searches for. So the ladder steps down
+   rather than falling off: name every program, then stop naming them and
+   count them instead, keeping the platforms — because "download … for
+   Windows" is the half of the query that survives not knowing the program's
+   name. The names are not lost, they are in the description below, with their
+   versions.
+
+   Only the last rung is unconditional. Everything above it can fail to fit. */
+const count = `${shelf.length} program${shelf.length === 1 ? '' : 's'}`;
+
+const title =
+  [
+    /* Naming them beats counting them, so every named form is tried before the
+       first counted one — otherwise two long names would lose to "2 programs"
+       while "Download <A> and <B>" was still sitting there fitting. */
+    ...(platformNames.length ? [`Download ${listOf(appNames)} for ${listOf(platformNames)}`] : []),
+    `Download ${listOf(appNames)} | ${profile.name}`,
+    `Download ${listOf(appNames)}`,
+    ...(platformNames.length ? [`Download ${count} for ${listOf(platformNames)}`] : []),
+    `Download ${count} | ${profile.name}`,
+  ].find((candidate) => shelf.length > 0 && candidate.length <= 62) ??
+  `Downloads | ${profile.name}`;
+
+/* Versions in the description on purpose: it is half of what is searched for,
+   and it re-dates the snippet every time a release ships. */
+const description = shelf.length
+  ? clamp(
+      `${listOf(
+        shelf.map(({ project, history }) => `${project.name} ${history.latest.tag}`),
+      )}${platformNames.length ? ` for ${listOf(platformNames)}` : ''}. ${en(ui.downloads.tagline)}`,
+      160,
+    )
+  : en(ui.downloads.empty);
+
+/** The newest release on the shelf: the only honest freshness date this page has. */
+const dateModified =
+  shelf
+    .map(({ history }) => history.latest.publishedAt)
+    .filter(Boolean)
+    .sort()
+    .at(-1) || undefined;
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Overview', item: site },
+    { '@type': 'ListItem', position: 2, name: 'Downloads', item: `${site}/downloads` },
+  ],
+};
+
+/* One SoftwareApplication per shipped project. That is the schema a search
+   engine reads for a downloadable program, and it is most of the reason this is
+   a page of its own rather than another row of links on a project card. */
+const appSchema = shelf.map(({ project, history: { latest } }) => {
+  const pictures = assetsFor(project);
+
+  /* One entity can name one file, and this is the same one the card offers
+     first — Windows, because most readers are on it. The size then describes
+     the file the download URL points at, rather than some other build of it. */
+  const primary = sortAssets(latest.assets)[0]!;
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'SoftwareApplication',
+    /* Identified by the card it describes, not by the repository — the entity is
+       the program as this page offers it, and the ItemList below points here. */
+    '@id': anchor(project.slug),
+    url: anchor(project.slug),
+    name: project.name,
+    description: en(project.tagline),
+    applicationCategory: 'DeveloperApplication',
+    operatingSystem: platformsOf(latest.assets).length ? platformsOf(latest.assets) : undefined,
+    softwareVersion: latest.tag,
+    datePublished: latest.publishedAt || undefined,
+    dateModified: latest.publishedAt || undefined,
+    fileSize: size(primary.size),
+    downloadUrl: primary.url,
+    installUrl: anchor(project.slug),
+    releaseNotes: latest.url,
+    codeRepository: project.repoUrl,
+    programmingLanguage: project.stack,
+    image: pictures.icon ? abs(pictures.icon) : undefined,
+    screenshot: pictures.screenshots[0] ? abs(pictures.screenshots[0].src) : undefined,
+    author: { '@type': 'Person', name: profile.name, url: site },
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+      availability: 'https://schema.org/InStock',
+    },
+    /* Same rule as the visible counter: one download is the author testing it. */
+    interactionStatistic:
+      latest.downloads > 1
+        ? {
+            '@type': 'InteractionCounter',
+            interactionType: 'https://schema.org/DownloadAction',
+            userInteractionCount: latest.downloads,
+          }
+        : undefined,
+  };
+});
+
+/* The page itself. The shelf is its main entity — a crawler that reads only
+   this node still learns the URL is a list of n programs and when the newest
+   of them was published. */
+const pageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${site}/downloads`,
+  url: `${site}/downloads`,
+  name: en(shelf.length ? ui.downloads.title : ui.downloads.emptyTitle),
+  description,
+  inLanguage: baseLocale,
+  dateModified,
+  isPartOf: { '@type': 'WebSite', url: site, name: profile.name },
+  mainEntity: shelf.length
+    ? {
+        '@type': 'ItemList',
+        numberOfItems: shelf.length,
+        itemListOrder: 'https://schema.org/ItemListOrderAscending',
+        itemListElement: shelf.map(({ project }, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: project.name,
+          item: { '@id': anchor(project.slug) },
+        })),
+      }
+    : undefined,
+};
+---
+
+<Base
+  title={title}
+  description={description}
+  ogImagePath="/og-downloads.png"
+  ogImageAlt={`${en(ui.downloads.emptyTitle)}, ${profile.name}`}
+  noindex={shelf.length === 0}
+  schema={[breadcrumbSchema, pageSchema, ...appSchema]}
+>
+  <Header name={profile.name} />
+
+  <main id="main" class="pt-16">
+    {
+      /* A site with nothing to download is not a software shelf, so it says
+         only that. The bar leaves this page out until there is something. */
+      shelf.length === 0 ? (
+        <Section id="downloads" title={ui.downloads.emptyTitle} lead={ui.downloads.empty} snap={false} h1 />
+      ) : (
+        <Section id="downloads" title={ui.downloads.title} lead={ui.downloads.lead} snap={false} h1>
+          <DownloadsGrid
+            shelf={shelf}
+            stackGroups={content.stackGroups}
+            parentOf={new Map(projects.flatMap((p) => (p.apps ?? []).map((a) => [a.slug, p.slug] as const)))}
+          />
+          <T as="p" text={ui.downloads.freshness} class="mt-8 max-w-prose text-[0.75rem] text-ink-faint" />
+        </Section>
+      )
+    }
+  </main>
+
+  <Footer profile={profile} />
+</Base>

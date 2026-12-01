@@ -1,0 +1,28 @@
+{
+  "extends": "@portfolio/core/tsconfig.json",
+  "include": [
+    ".astro/types.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.astro",
+    // The shared backend is checked here rather than in its own repository,
+    // where `@profile` resolves to nothing. Each site checks the shared code
+    // against its own profile, which is the pairing that actually ships. The
+    // `.tsx` are the dashboard islands, checked here for the same reason.
+    "node_modules/@portfolio/core/src/**/*.ts",
+    "node_modules/@portfolio/core/src/**/*.tsx",
+    "node_modules/@portfolio/core/src/**/*.astro"
+  ],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    // No `baseUrl`: TypeScript 6 deprecates it, and `paths` resolve relative to
+    // this file without it, which is why every target below starts with `./`.
+    "paths": {
+      // Mirrors the vite aliases in @portfolio/core/config.
+      "@profile/*": ["./src/profile/*"],
+      "@instance/*": ["../instance/*"],
+      "@lib/*": ["./node_modules/@portfolio/core/src/lib/*"],
+      "@core/*": ["./node_modules/@portfolio/core/src/*"]
+    }
+  }
+}

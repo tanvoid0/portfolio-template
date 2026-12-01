@@ -1,0 +1,88 @@
+{
+  "label": "Business, marketing, sales, finance and operations",
+  "look": "clean",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "tiles",
+        "source": "figures"
+      },
+      {
+        "block": "cards",
+        "source": "results"
+      },
+      {
+        "block": "work"
+      },
+      {
+        "block": "skills"
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "practices"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "figures": {
+      "label": "In numbers",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Measure",
+          "type": "text"
+        },
+        {
+          "key": "value",
+          "label": "Figure",
+          "type": "number"
+        }
+      ],
+      "items": []
+    },
+    "results": {
+      "label": "Things I delivered",
+      "fields": [
+        {
+          "key": "title",
+          "label": "What",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What changed because of it",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "What have you delivered that you are proud of, and what changed?",
+    "Do you have figures you can share publicly? Nothing confidential to an employer or client."
+  ]
+}

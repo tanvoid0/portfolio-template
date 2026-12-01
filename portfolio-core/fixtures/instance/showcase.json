@@ -1,0 +1,13 @@
+{
+  "courtyard-plan": {
+    "source": "convention",
+    "icon": "/projects/courtyard-plan/icon.svg",
+    "screenshots": [
+      {
+        "src": "/projects/courtyard-plan/plan.svg",
+        "alt": "A drawing standing in for a screenshot: eight numbered market pitches in a courtyard",
+        "caption": "Placeholder drawing"
+      }
+    ]
+  }
+}

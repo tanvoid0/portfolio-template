@@ -1,0 +1,66 @@
+---
+/**
+ * Engineering practice, grouped by what it is for, plus the spoken languages.
+ *
+ * The habits nobody demos. Grouped rather than listed because "we run tests"
+ * and "we own the release" answer different questions, and a hiring team is
+ * usually only worried about one of them.
+ */
+import T from '@core/components/T.astro';
+import { ui } from '../data/ui';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import type { Practice, Profile } from '../data/types';
+
+export interface Props {
+  practices: Practice[];
+  languages: Profile['languagesSpoken'];
+}
+const { practices, languages } = Astro.props;
+
+const order: Practice['category'][] = ['testing', 'delivery', 'operations', 'collaboration'];
+
+const groups = order
+  .map((category) => ({ category, items: practices.filter((p) => p.category === category) }))
+  .filter((group) => group.items.length > 0);
+---
+
+<div class="grid gap-x-12 gap-y-16 sm:grid-cols-2">
+  {
+    groups.map((group, index) => (
+      <section class="reveal" style={`--reveal-delay: ${index * 80}ms`}>
+        <T as="h3" text={ui.practice.categoryLabel[group.category]} class="text-lead font-500 text-ink" />
+        <ul class="mt-5 space-y-5">
+          {group.items.map((item) => (
+            <li>
+              <T as="p" text={item.name} class="font-600 text-ink" />
+              <T as="p" text={item.detail} class="mt-1 text-ink-dim" />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  }
+</div>
+
+<!-- ── Spoken languages ──────────────────────────────────────────────── -->
+<section class="reveal mt-20">
+  <T as="h3" text={ui.practice.languagesTitle} class="text-lead font-500 text-ink" />
+
+  <dl class="mt-5 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+    {
+      languages.map((language) => (
+        <div class="flex flex-col">
+          <T as="dt" text={language.name} class="font-600 text-ink" />
+          <T as="dd" text={language.level} class="mt-1 text-ink-dim" />
+        </div>
+      ))
+    }
+  </dl>
+
+  {
+    languages.some((language) => ts(language.level, baseLocale)) && (
+      <T as="p" text={ui.practice.languagesNote} class="mt-5 max-w-[68ch] text-sm text-ink-faint" />
+    )
+  }
+</section>

@@ -1,0 +1,12 @@
+---
+/** What a list shows when it has nothing to list. @see `empty.ts` */
+import type { HTMLAttributes } from 'astro/types';
+import { empty } from './empty';
+import { cx } from './variants';
+
+interface Props extends HTMLAttributes<'p'> {}
+
+const { class: className, ...rest } = Astro.props;
+---
+
+<p class={cx(empty, className)} {...rest}><slot /></p>

@@ -1,0 +1,285 @@
+---
+/**
+ * One system, drawn and then explained.
+ *
+ * `.system-map` is the shared class name for the one big drawing. Here it is the
+ * topology, built from `system.diagram` so the picture cannot drift from the
+ * prose beside it: add a node to the data and it appears, with its edges.
+ *
+ * Nodes fade and edges draw themselves once the figure is in view, using the
+ * shared `is-visible` class the scroll script sets. No library, no runtime
+ * layout — the coordinates are in the content, because a diagram with four
+ * services does not need a layout engine.
+ */
+import T from '@core/components/T.astro';
+import Tech from './Tech.astro';
+import { t, ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { fill, ui } from '../data/ui';
+import type { SystemCase } from '../data/types';
+
+export interface Props {
+  system: SystemCase;
+}
+const { system } = Astro.props;
+
+/* The viewBox has to clear the right-most node *plus* its box width — a node
+   placed at x=820 ends at 952, and a 900-wide box would clip it silently. */
+const W = 1200;
+const H = 470;
+const NODE_W = 132;
+const NODE_H = 52;
+
+/* Filled shapes, no outlines. Services are the ink, stores and clients are
+   stone, and the queue is the one node in blue. */
+const kindColour: Record<string, string> = {
+  client: 'var(--color-hull-3)',
+  service: 'var(--color-ink)',
+  store: 'var(--color-hull-3)',
+  queue: 'var(--color-amber)',
+  external: 'var(--color-hull-2)',
+};
+const kindInk: Record<string, string> = {
+  service: 'var(--color-void)',
+  queue: '#fff',
+};
+
+const byId = new Map(system.diagram.nodes.map((node) => [node.id, node]));
+
+const diagramLabel = fill(ts(ui.systems.diagramAlt, baseLocale), {
+  name: ts(system.name, baseLocale),
+  edges: system.diagram.edges
+    .filter((edge) => byId.has(edge.from) && byId.has(edge.to))
+    .map((edge) =>
+      fill(ts(edge.label ? ui.systems.diagramEdgeLabelled : ui.systems.diagramEdge, baseLocale), {
+        from: byId.get(edge.from)!.label,
+        to: byId.get(edge.to)!.label,
+        label: edge.label ?? '',
+      }),
+    )
+    .join('; '),
+});
+const kindsUsed = [...new Set(system.diagram.nodes.map((node) => node.kind))];
+
+/** Straight line between two node centres, trimmed to the box edges. */
+const edges = system.diagram.edges.flatMap((edge) => {
+  const from = byId.get(edge.from);
+  const to = byId.get(edge.to);
+  if (!from || !to) return [];
+
+  const x1 = from.x + NODE_W / 2;
+  const y1 = from.y + NODE_H / 2;
+  const x2 = to.x + NODE_W / 2;
+  const y2 = to.y + NODE_H / 2;
+
+  // Where the line leaves and enters the boxes, so it does not run under them.
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const angle = Math.atan2(dy, dx);
+  const trim = (sign: number) => {
+    const halfW = NODE_W / 2 + 6;
+    const halfH = NODE_H / 2 + 6;
+    const scale = Math.min(
+      Math.abs(halfW / Math.cos(angle || 1e-6)),
+      Math.abs(halfH / Math.sin(angle || 1e-6)),
+    );
+    return { x: sign * Math.cos(angle) * scale, y: sign * Math.sin(angle) * scale };
+  };
+  const a = trim(1);
+  const b = trim(-1);
+
+  const sx = x1 + a.x;
+  const sy = y1 + a.y;
+  const ex = x2 + b.x;
+  const ey = y2 + b.y;
+  const length = Math.round(Math.hypot(ex - sx, ey - sy));
+
+  return [{ ...edge, sx, sy, ex, ey, length, mx: (sx + ex) / 2, my: (sy + ey) / 2 }];
+});
+---
+
+<div class="grid gap-12">
+  <!-- ── The drawing ─────────────────────────────────────────────────── -->
+  <figure class="reveal overflow-hidden bg-void p-4 sm:p-8">
+    <figcaption class="flex flex-wrap items-baseline gap-x-3">
+      <T text={system.name} class="font-600 text-ink" />
+      <T text={ui.systems.diagramTitle} class="text-ink-faint" />
+    </figcaption>
+
+    <!-- `reveal` is what earns the `is-visible` class from the shared scroll
+         script; the node and edge animations in global.css hang off it. -->
+    <!-- The drawing scales to fit down to 900px (labels about 12px) and
+         scrolls sideways below that: swipe, trackpad or arrow keys. Focusable
+         so a keyboard can scroll it. -->
+    <div class="mt-4 overflow-x-auto overscroll-x-contain" tabindex="0">
+    <div
+      class="system-map reveal min-w-[900px]"
+      role="img"
+      aria-label={diagramLabel}
+    >
+    <svg
+      viewBox={`0 0 ${W} ${H}`}
+      class="h-auto w-full"
+      role="presentation"
+      aria-hidden="true"
+    >
+      <defs>
+        <marker id="arrowhead" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0 0 L7 3.5 L0 7 Z" fill="var(--color-ink-faint)"></path>
+        </marker>
+      </defs>
+
+      {
+        edges.map((edge, i) => (
+          <line
+            class="edge"
+            x1={edge.sx}
+            y1={edge.sy}
+            x2={edge.ex}
+            y2={edge.ey}
+            stroke="var(--color-ink-faint)"
+            stroke-width="1.5"
+            marker-end="url(#arrowhead)"
+            style={`--edge-length: ${edge.length}; --edge-delay: ${300 + i * 90}ms`}
+          />
+        ))
+      }
+
+      {/* After every line, so no later edge crosses a label. The stroke is a
+          halo in the figure's own background, painted under the glyphs.
+          A short sloped edge has no room for its label on the line (the halo
+          would swallow the arrowhead), so that one hangs below and right. */
+        edges.map((edge, i) => {
+          const tight = edge.length < 90 && edge.sy !== edge.ey && edge.sx !== edge.ex;
+          return edge.label ? (
+            <text
+              class="node"
+              x={edge.mx}
+              y={tight ? edge.my + 12 : edge.my - 7}
+              text-anchor={tight ? 'start' : 'middle'}
+              fill="var(--color-ink-dim)"
+              stroke="var(--color-void)"
+              stroke-width="6"
+              stroke-linejoin="round"
+              paint-order="stroke"
+              font-size="16"
+              font-family="var(--font-body)"
+              style={`--node-delay: ${600 + i * 90}ms`}
+            >
+              {edge.label}
+            </text>
+          ) : null;
+        })
+      }
+
+      {
+        system.diagram.nodes.map((node, i) => (
+          <g class="node" style={`--node-delay: ${i * 80}ms`}>
+            <rect
+              x={node.x}
+              y={node.y}
+              width={NODE_W}
+              height={NODE_H}
+              fill={kindColour[node.kind] ?? 'var(--color-hull-2)'}
+            />
+            <text
+              x={node.x + NODE_W / 2}
+              y={node.y + NODE_H / 2 + 4}
+              text-anchor="middle"
+              fill={kindInk[node.kind] ?? 'var(--color-ink)'}
+              font-size="18"
+              font-family="var(--font-body)"
+            >
+              {node.label}
+            </text>
+          </g>
+        ))
+      }
+    </svg>
+    </div>
+    </div>
+
+    <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2">
+      {
+        kindsUsed.map((kind) => (
+          <li class="flex items-center gap-2 text-sm text-ink-faint">
+            <span class="size-3" style={`background:${kindColour[kind]}`} aria-hidden="true" />
+            {kind}
+          </li>
+        ))
+      }
+    </ul>
+  </figure>
+
+  <!-- ── Context and constraints ─────────────────────────────────────── -->
+  <div class="reveal grid gap-x-12 gap-y-10 lg:grid-cols-2" style="--reveal-delay: 120ms">
+    <div>
+      <T as="h3" text={ui.systems.context} class="heading-comment" />
+      <T as="p" text={system.context} class="mt-2 max-w-[62ch] text-ink" />
+
+      <T as="h3" text={ui.systems.constraints} class="heading-comment mt-10" />
+      <ul class="mt-3 space-y-2">
+        {
+          (t(system.constraints, baseLocale) ?? []).map((line) => (
+            <li class="flex gap-3 text-ink-dim">
+              <span class="mt-[0.6em] size-1.5 shrink-0 bg-ink" aria-hidden="true" />
+              {line}
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div>
+      <T as="h3" text={ui.systems.results} class="heading-comment" />
+      <dl class="mt-3">
+        {
+          system.results.map((result) => (
+            <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-3 odd:bg-void">
+              <T as="dt" text={result.metric} class="text-ink-dim" />
+              <dd class="readout flex items-baseline gap-2">
+                <span class="text-ink-faint line-through">{result.before}</span>
+                <span aria-hidden="true" class="text-ink-faint">
+                  →
+                </span>
+                <span class="font-600 text-ink">{result.after}</span>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </div>
+</div>
+
+<!-- ── Decisions ─────────────────────────────────────────────────────── -->
+<div class="mt-20">
+  <T as="h3" text={ui.systems.decisions} class="display-md text-ink" />
+  <ol class="mt-10 grid gap-x-12 gap-y-14 lg:grid-cols-2">
+    {
+      system.decisions.map((entry, index) => (
+        <li class="reveal" style={`--reveal-delay: ${index * 70}ms`}>
+          <T as="h4" text={entry.decision} class="text-lead font-500 text-ink" />
+          <div class="mt-4 space-y-4">
+            <div>
+              <T as="p" text={ui.systems.tradeoff} class="font-600 text-ink" />
+              <T as="p" text={entry.tradeoff} class="mt-1 text-ink-dim" />
+            </div>
+            <div>
+              <T as="p" text={ui.systems.why} class="font-600 text-ink" />
+              <T as="p" text={entry.why} class="mt-1 text-ink-dim" />
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="mt-14 flex flex-wrap items-center gap-x-2 gap-y-2">
+    <T as="span" text={ui.projects.stack} class="mr-2 text-ink-faint" />
+    {
+      system.stack.map((tech) => (
+        <Tech name={tech} class="bg-void px-2.5 py-1 text-sm text-ink-dim" />
+      ))
+    }
+  </div>
+</div>

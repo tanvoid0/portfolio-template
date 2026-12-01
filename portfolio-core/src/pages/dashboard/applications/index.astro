@@ -1,0 +1,35 @@
+---
+/**
+ * Every saved application.
+ *
+ * The index the CV and cover-letter screens hang off, as a board with a column
+ * per status (`components/dashboard/board/`). Static like the rest of the
+ * dashboard: the cards are fetched by the browser once the session is
+ * confirmed, so nothing about an application is rendered into a file. Mounted
+ * by a module script rather than a `client:*` directive, as the document screen
+ * is: the dashboard's CSP allows no inline script.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Applications" active="cv">
+  <PageHeader title="Applications" wide>
+    One record per job: the advert, the CV and the cover letter written against it, and where the application has
+    got to. Each one has an address of its own, so a document you were part way through is still where you left it.
+    <div slot="actions" class="flex flex-wrap gap-2">
+      <a href="/dashboard/cv" class={button({ variant: 'primary' })}>New CV</a>
+      <a href="/dashboard/jobs" class={button()}>Imported adverts</a>
+    </div>
+  </PageHeader>
+
+  <div data-board-root></div>
+
+  <script>
+    import { mountBoard } from '@core/components/dashboard/board/mount';
+    mountBoard();
+  </script>
+</DashboardShell>

@@ -1,0 +1,139 @@
+---
+/**
+ * The overview, and what is left of `/dashboard` itself.
+ *
+ * The dashboard used to be one page whose tabs were panels hidden with
+ * `hidden`. Every one of them is now a route: the section list in
+ * `lib/dashboard-nav.ts` is a list of addresses, and this screen is simply the
+ * one that answers at the root of them.
+ *
+ * The four readouts below ARE tabs, deliberately. They are one screen's worth
+ * of the same snapshot — swapping between them fetches nothing and changes
+ * nothing, so giving each an address would be four URLs describing one page.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+
+/** Sub-tabs inside the overview; the headline numbers stay above them. */
+const overviewTabs = [
+  { id: 'activity', label: 'Activity' },
+  { id: 'health', label: 'Health & search' },
+  { id: 'record', label: 'Record & applications' },
+  { id: 'emails', label: 'Email templates' },
+];
+---
+
+<DashboardShell title="Dashboard" active="overview">
+  <PageHeader title="Overview">
+    Everything below is worked out from data this site already holds. No visitor is tracked and no third
+    party is involved; the activity figures come from the same access log you can read in full.
+    <div slot="actions" class="flex items-center gap-3">
+      <span data-overview-time class="placard"></span>
+      <button type="button" data-refresh-overview class={button({ size: 'sm' })}>Refresh</button>
+    </div>
+  </PageHeader>
+
+  <!-- Headline numbers -->
+  <div data-overview-stats class="flex flex-wrap gap-px bg-line *:flex-1 *:basis-52"></div>
+
+  <!-- Sub-tabs: the rest of the overview, one group at a time -->
+  <nav class="mt-8 overflow-x-auto" aria-label="Overview sections">
+    <div class="flex w-max gap-px bg-line sm:w-fit sm:max-w-full sm:flex-wrap">
+      {
+        overviewTabs.map((tab, i) => (
+          <button
+            type="button"
+            data-ov-tab={tab.id}
+            aria-pressed={i === 0 ? 'true' : 'false'}
+            class="bg-void px-4 py-2.5 font-mono text-[0.62rem] uppercase tracking-[0.14em] text-ink-dim transition-colors hover:bg-hull-2 hover:text-ink aria-pressed:bg-hull-2 aria-pressed:text-amber"
+          >
+            {tab.label}
+          </button>
+        ))
+      }
+    </div>
+  </nav>
+
+  <div data-ov-panel="activity">
+  <!-- Activity -->
+  <section class="panel rivets mt-8 p-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Last 30 days</h2>
+      <p class="placard">
+        <span class="text-signal">▮</span> opened
+        <span class="ml-3 text-caution">▮</span> refused
+      </p>
+    </div>
+    <div data-activity-chart class="mt-5"></div>
+    <div data-activity-breakdown class="mt-6 grid gap-6 sm:grid-cols-3"></div>
+  </section>
+  </div>
+
+  <div data-ov-panel="health" hidden>
+  <div class="mt-8 grid gap-8 lg:grid-cols-2 lg:items-start">
+    <!-- System health -->
+    <section class="panel p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">System check</h2>
+        <span data-health-summary class="placard"></span>
+      </div>
+      <p class="mt-1 text-sm leading-relaxed text-ink-dim">
+        What is wired up and what is not. A warning means a feature is switched off, not that anything is broken.
+      </p>
+      <div data-health-list class="mt-5 space-y-px bg-line"></div>
+    </section>
+
+    <!-- Search visibility -->
+    <section class="panel p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Search visibility</h2>
+        <span data-seo-summary class="placard"></span>
+      </div>
+      <p class="mt-1 text-sm leading-relaxed text-ink-dim">
+        Fetched live from <span data-seo-url class="readout text-ink-dim">your published site</span>; this is
+        the HTML a search engine or an agency's crawler actually reads.
+      </p>
+      <div data-seo-meta class="mt-5"></div>
+      <div data-seo-list class="mt-5 space-y-px bg-line"></div>
+    </section>
+  </div>
+  </div>
+
+  <!-- Record & applications -->
+  <div data-ov-panel="record" hidden>
+  <div class="mt-8 grid gap-8 lg:grid-cols-2 lg:items-start">
+    <section class="panel p-6">
+      <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Your record</h2>
+      <div data-record-summary class="mt-4"></div>
+    </section>
+
+    <section class="panel p-6">
+      <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Applications</h2>
+      <div data-apps-summary class="mt-4"></div>
+    </section>
+  </div>
+  </div>
+
+  <!-- Email templates -->
+  <div data-ov-panel="emails" hidden>
+  <section class="panel mt-8 p-6">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Email templates</h2>
+      <div data-email-tabs class="flex w-fit max-w-full flex-wrap gap-px bg-line"></div>
+    </div>
+    <p class="mt-1 max-w-3xl text-sm leading-relaxed text-ink-dim">
+      Every message this site can send, filled with made-up data. These are rendered by the same code that sends
+      the real thing, so what you see here is the template, not a picture of it. Nothing is sent.
+    </p>
+    <div data-email-preview class="mt-5"></div>
+  </section>
+  </div>
+
+  <script>
+    import { initOverview } from '@core/scripts/dashboard/overview';
+    initOverview();
+  </script>
+</DashboardShell>

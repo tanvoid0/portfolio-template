@@ -1,0 +1,859 @@
+@import 'tailwindcss';
+
+/* Tailwind's automatic content detection starts at this file, so it would only
+   ever see this profile. The shared routes — dashboard, access, the error
+   pages — are in @portfolio/core and use these same utilities, so both trees
+   are named explicitly. Drop the second line and the dashboard loses its
+   styling with nothing failing loudly. */
+@source '../..';
+@source '../../../node_modules/@portfolio/core/src';
+
+/* The pointer and the scrollbar are shared wiring with a per-profile drawing —
+   this file used to carry its own copy of both, which had already drifted: it
+   lost the `@utility cursor-pointer` redefinition, so every `cursor-pointer`
+   written into the shared dashboard's markup showed the system hand while the
+   rest of the page showed the profile's own pointer. The drawing stays here, in
+   `@theme`; the wiring comes from one place. Imported by path because the bare
+   specifier does not survive pnpm's store. */
+@import '../../../node_modules/@portfolio/core/src/styles/chrome.css';
+
+/* ==========================================================================
+   Design tokens: a drawing office. Stone-grey paper, near-black ink, one
+   blueprint blue, and a single serif set at very different sizes.
+
+   Every `--color-*` below is mirrored from `../palette.ts`, which is what the
+   social cards, the email templates and the favicon read. `pnpm test:palette`
+   fails if the two disagree, so edit both or neither.
+
+   The type is Fraunces for everything a visitor reads, declared in
+   `profile.config.mjs` and emitted by the <Font> component in Base.astro.
+   Display and body point at the same family on purpose. The mono face is kept
+   for real code and the dashboard, and the public pages never use it.
+   ========================================================================== */
+
+@theme {
+  --color-void: #dfdedb;
+  --color-hull: #e9e8e5;
+  --color-hull-2: #d4d3cf;
+  --color-hull-3: #c9c8c3;
+  --color-line: #cbcac5;
+  --color-line-bright: #b3b2ac;
+
+  --color-ink: #26251e;
+  --color-ink-dim: #45433c;
+  --color-ink-faint: #5a5850;
+
+  --color-amber: #2456d6;
+  --color-amber-dim: #1a40a8;
+  --color-signal: #2f6b45;
+  --color-signal-dim: #24543a;
+  --color-caution: #b3261e;
+  --color-data: #26251e;
+
+  --font-display: var(--font-display-family);
+  --font-body: var(--font-display-family);
+  --font-mono: var(--font-mono-family);
+
+  /* Five steps and no more: small, body, lead, head, and the display sizes the
+     hero and the specimens set for themselves. `text-lead` and `text-head` are
+     the two a component reaches for by name. */
+  --text-lead: clamp(1.25rem, 1.1rem + 0.7vw, 1.625rem);
+  --text-lead--line-height: 1.35;
+  --text-head: clamp(2rem, 1.3rem + 3.2vw, 4rem);
+  --text-head--line-height: 1;
+  --text-head--letter-spacing: -0.025em;
+
+  --ease-snap: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The visitor's own OS pointer, on purpose. A drawn one can only imitate
+     one OS and looks wrong on the rest; the accent goes on the caret and the
+     native controls instead (see `caret-color` in @layer base). */
+  --cursor-arrow: default;
+  --cursor-pointer: pointer;
+
+  --scrollbar-thumb-radius: 0;
+  --scrollbar-track-border: none;
+}
+
+/* ==========================================================================
+   Dark theme: the same drawing office with the lights down. Opt-in from the
+   header's toggle, which sets `data-theme="dark"` on <html>.
+
+   This block sits outside `@theme` on purpose. Tailwind's utilities read these
+   tokens through `var()`, so redeclaring them under a higher-specificity
+   selector reskins every one of them at once, and `pnpm test:palette`, which
+   only parses the `@theme` block, never sees it.
+   ========================================================================== */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --color-void: #1b1b19;
+  --color-hull: #252522;
+  --color-hull-2: #2e2e2a;
+  --color-hull-3: #383833;
+  --color-line: #3a3a35;
+  --color-line-bright: #4c4c46;
+
+  --color-ink: #e6e4de;
+  --color-ink-dim: #c2bfb7;
+  --color-ink-faint: #a09d94;
+
+  --color-amber: #86a4f5;
+  --color-amber-dim: #a9bff8;
+  --color-signal: #74c08e;
+  --color-signal-dim: #3f7d55;
+  --color-caution: #ef8076;
+  --color-data: #e6e4de;
+}
+
+/* ========================================================================== */
+/* Base                                                                        */
+/* ========================================================================== */
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    /* Offset for the fixed tab bar at the top. */
+    scroll-padding-top: 4.5rem;
+    background-color: var(--color-void);
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);
+    line-height: 1.5;
+    font-variant-numeric: lining-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Headings are the same face as the text, told apart by size and weight
+     alone, set tight the way the display face wants to be at size. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: var(--color-amber);
+    color: #fff;
+  }
+
+  /* The OS draws the caret and the checkboxes; these only tint them. */
+  :root {
+    caret-color: var(--color-amber);
+    accent-color: var(--color-amber);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-amber);
+    outline-offset: 3px;
+  }
+}
+
+/* ========================================================================== */
+/* Components                                                                  */
+/* ========================================================================== */
+
+@layer components {
+  /* --- Language ----------------------------------------------------------
+
+     Every language ships in the HTML and one rule decides which is displayed,
+     so the page is complete for a crawler, for a screen reader, and for a
+     reader whose JavaScript never arrives. `lang.ts` only sets `data-lang`, and
+     a value without a `data-l` marker was never translated and shows in every
+     language — which is exactly right for a product name or a part number. */
+
+  /* The rule that decides which language is displayed is generated from
+     `data/locales.ts` and emitted by Base.astro — see `langCss` in
+     @lib/i18n. It used to be written out here, one selector pair per
+     locale, which made adding a language a two-file job where the second
+     file failed silently. */
+
+  /* --- Type --------------------------------------------------------------- */
+
+  .display-xl {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2.75rem, 1.6rem + 5vw, 5.75rem);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+  }
+
+  .display-lg {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: var(--text-head);
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+
+  .display-md {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+    line-height: 1;
+    letter-spacing: -0.025em;
+  }
+
+  /* A caption: what a figure or a value is. Sentence case at a size that can
+     be read, in the faint ink, which still holds 5:1 on the ground. */
+  .placard {
+    font-size: 0.875rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--color-ink-faint);
+  }
+
+  /* The heading of a block inside a section: a step above the text in weight,
+     not in colour. */
+  .heading-comment {
+    font-size: inherit;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--color-ink);
+  }
+
+  /* Anything measured: figures, versions, durations. Same face as the text,
+     with figures that line up in a column. */
+  .readout {
+    font-family: inherit;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* --- Panels ------------------------------------------------------------- */
+
+  /* A sheet one step lighter than the ground. No outline and no corner radius:
+     the tone is the edge. */
+  .panel {
+    position: relative;
+    background: var(--color-hull);
+    isolation: isolate;
+  }
+
+  /* --- Status badges ------------------------------------------------------ */
+
+  .annunciator {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1;
+  }
+
+  .annunciator-ok {
+    color: var(--color-signal-dim);
+    background: color-mix(in srgb, var(--color-signal) 16%, var(--color-void));
+  }
+
+  .annunciator-active {
+    color: var(--color-amber-dim);
+    background: color-mix(in srgb, var(--color-amber) 14%, var(--color-void));
+  }
+
+  .annunciator-idle {
+    color: var(--color-ink-dim);
+    background: var(--color-hull-2);
+  }
+
+  :root[data-theme='dark'] .annunciator-ok {
+    color: var(--color-signal);
+  }
+
+  :root[data-theme='dark'] .annunciator-active {
+    color: var(--color-amber);
+  }
+
+  /* A state dot. Still, not pulsing. */
+  .lamp {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* --- Blocks that are links ----------------------------------------------- */
+
+  /* A whole block that is a link sits on the lighter sheet and darkens under
+     the pointer; the arrow inside it is what says it goes somewhere. */
+  .block-link {
+    position: relative;
+    background: var(--color-hull);
+    transition: background 0.2s var(--ease-snap);
+  }
+
+  .block-link:hover {
+    background: var(--color-hull-2);
+  }
+
+  .go,
+  .go-back {
+    transition: transform 0.2s var(--ease-snap);
+  }
+
+  .block-link:hover .go {
+    transform: translateX(4px);
+  }
+
+  .block-link:hover .go-back {
+    transform: translateX(-4px);
+  }
+
+  /* --- Filter chips -------------------------------------------------------- */
+
+  /* A toggle in a filter row: darker stone at rest, ink when pressed. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.25rem;
+    padding: 0.35rem 0.8rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    color: var(--color-ink);
+    background: var(--color-hull-2);
+    transition:
+      background 0.2s var(--ease-snap),
+      color 0.2s var(--ease-snap);
+  }
+
+  .chip:hover {
+    background: var(--color-hull-3);
+  }
+
+  .chip[aria-pressed='true'] {
+    background: var(--color-ink);
+    color: var(--color-void);
+  }
+
+  .chip[aria-pressed='true'] .readout {
+    color: inherit;
+  }
+
+  /* --- Buttons ------------------------------------------------------------ */
+
+  /* Square corners, flat fills, decided once. The primary is the blue with
+     white on it; every other button is darker stone with ink on it, and turns
+     to ink under the pointer so it is unmistakably a control. */
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0.8rem 1.4rem;
+    white-space: nowrap;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--color-ink);
+    background: var(--color-hull-2);
+    transition:
+      background 0.2s var(--ease-snap),
+      transform 0.15s var(--ease-snap),
+      color 0.2s var(--ease-snap);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+      background: var(--color-ink);
+      color: var(--color-void);
+    }
+
+    .btn-primary:hover {
+      background: var(--color-amber-dim);
+      color: #fff;
+    }
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn-primary {
+    background: var(--color-amber);
+    color: #fff;
+  }
+
+  :root[data-theme='dark'] .btn-primary,
+  :root[data-theme='dark'] .btn-primary:hover {
+    color: var(--color-void);
+  }
+
+  .btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* --- Forms (dashboard) --------------------------------------------------- */
+
+  .field {
+    width: 100%;
+    padding: 0.7rem 0.85rem;
+    background: var(--color-hull);
+    border: 1px solid var(--color-line-bright);
+    border-radius: 0;
+    color: var(--color-ink);
+    font-family: inherit;
+    font-size: 1rem;
+    transition: border-color 0.2s var(--ease-snap);
+  }
+
+  .field:focus-visible {
+    border-color: var(--color-amber);
+  }
+
+  .field::placeholder {
+    color: var(--color-ink-faint);
+  }
+
+  textarea.field {
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  /* --- Proficiency bar ----------------------------------------------------- */
+
+  .gauge {
+    display: flex;
+    gap: 3px;
+    align-items: center;
+  }
+
+  .gauge-tick {
+    width: 100%;
+    height: 6px;
+    background: var(--color-hull-3);
+    transition: background 0.5s var(--ease-snap);
+    transition-delay: calc(var(--tick-index, 0) * 70ms);
+  }
+
+  .is-visible .gauge-tick[data-on='true'],
+  details[open] .gauge-tick[data-on='true'] {
+    background: var(--color-ink);
+  }
+
+  /* --- System diagram ------------------------------------------------------ */
+
+  /* `.system-map` is the shared name for a profile's one big drawing. Here it is
+     the architecture diagram: nodes lit and edges drawn once the figure is in
+     view, so the topology assembles itself rather than arriving finished. */
+  .system-map .node {
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-snap);
+    transition-delay: var(--node-delay, 0ms);
+  }
+
+  .system-map.is-visible .node {
+    opacity: 1;
+  }
+
+  .system-map .edge {
+    stroke-dasharray: var(--edge-length, 200);
+    stroke-dashoffset: var(--edge-length, 200);
+    transition: stroke-dashoffset 0.9s var(--ease-snap);
+    transition-delay: var(--edge-delay, 0ms);
+  }
+
+  .system-map.is-visible .edge {
+    stroke-dashoffset: 0;
+  }
+
+  /* ======================================================================== */
+  /* Scroll reveal                                                            */
+  /* ======================================================================== */
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.7s var(--ease-snap),
+      transform 0.7s var(--ease-snap);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  .reveal-left {
+    opacity: 0;
+    transform: translateX(-14px);
+    transition:
+      opacity 0.55s var(--ease-snap),
+      transform 0.55s var(--ease-snap);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal-left.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* A rule that draws itself in. */
+  .reveal-line {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.9s var(--ease-snap);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .reveal-line.is-visible {
+    transform: scaleX(1);
+  }
+
+  /* The hero's one loud moment: each line of the name rises from behind its
+     own baseline. CSS only, so a page whose script never arrives still shows
+     the name, at rest, in its final place. The padding gives the descenders
+     room inside the mask. */
+  .rise-line {
+    display: block;
+    overflow: hidden;
+    padding-bottom: 0.14em;
+    margin-bottom: -0.14em;
+  }
+
+  .rise-line > span {
+    display: inline-block;
+    animation: rise 0.95s var(--ease-snap) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+
+  .rise-after {
+    animation: fade-up 0.7s var(--ease-snap) both;
+    animation-delay: var(--rise-delay, 0ms);
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(105%);
+    }
+  }
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+
+  /* --- Prose ---------------------------------------------------------------
+
+     A blog post's rendered markdown (`@lib/blog/render`). The markup arrives
+     without classes, so it is styled by element. */
+
+  .prose {
+    line-height: 1.65;
+    overflow-wrap: break-word;
+  }
+
+  .prose > * + * {
+    margin-top: 1.1em;
+  }
+
+  .prose h1,
+  .prose h2 {
+    margin-top: 2em;
+    font-size: 1.75em;
+  }
+
+  .prose h3 {
+    margin-top: 1.8em;
+    font-size: 1.35em;
+  }
+
+  .prose h4,
+  .prose h5,
+  .prose h6 {
+    margin-top: 1.6em;
+    font-weight: 600;
+  }
+
+  .prose a {
+    color: var(--color-amber);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .prose strong {
+    font-weight: 600;
+  }
+
+  .prose ul {
+    list-style: disc;
+    padding-left: 1.4em;
+  }
+
+  .prose ol {
+    list-style: decimal;
+    padding-left: 1.4em;
+  }
+
+  .prose li + li,
+  .prose li > ul,
+  .prose li > ol {
+    margin-top: 0.35em;
+  }
+
+  .prose li:has(> input[type='checkbox']),
+  .prose li:has(> p > input[type='checkbox']) {
+    list-style: none;
+    margin-left: -1.4em;
+  }
+
+  .prose blockquote {
+    padding-left: 1em;
+    border-left: 2px solid var(--color-line-bright);
+    color: var(--color-ink-dim);
+  }
+
+  .prose hr {
+    border-top-width: 1px;
+    margin-block: 2.5em;
+  }
+
+  .prose img {
+    max-width: 100%;
+    height: auto;
+    outline: 1px solid rgb(0 0 0 / 0.1);
+    outline-offset: -1px;
+  }
+
+  :root[data-theme='dark'] .prose img {
+    outline-color: rgb(255 255 255 / 0.1);
+  }
+
+  .prose table {
+    display: block;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  .prose th,
+  .prose td {
+    padding: 0.45em 0.9em 0.45em 0;
+    border-bottom: 1px solid var(--color-line-bright);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .prose th[align='right'],
+  .prose td[align='right'] {
+    text-align: right;
+  }
+
+  .prose th[align='center'],
+  .prose td[align='center'] {
+    text-align: center;
+  }
+
+  .prose th {
+    font-weight: 600;
+  }
+
+  .prose code {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+
+  .prose :not(pre) > code {
+    padding: 0.1em 0.3em;
+    background: var(--color-hull);
+  }
+
+  .prose pre {
+    overflow-x: auto;
+    padding: 1rem;
+    line-height: 1.55;
+    tab-size: 4;
+  }
+
+  .prose pre code {
+    font-size: 0.875rem;
+  }
+
+  /* Shiki writes the light colours inline and leaves the dark ones as
+     variables, so only `!important` can swap them. */
+  :root[data-theme='dark'] .shiki,
+  :root[data-theme='dark'] .shiki span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+  }
+
+  /* The copy button and the strip it sits in, both added by the post page's
+     script. */
+  .code-block {
+    position: relative;
+  }
+
+  .code-block pre {
+    padding-top: 2.75rem;
+  }
+
+  .code-copy {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    min-width: 4rem;
+    min-height: 2.5rem;
+    padding-inline: 0.75rem;
+    font-size: 0.875rem;
+    background: var(--color-hull-2);
+    color: var(--color-ink);
+    transition:
+      background-color 0.2s var(--ease-snap),
+      scale 0.15s var(--ease-snap);
+  }
+
+  .code-copy:hover {
+    background: var(--color-hull-3);
+  }
+
+  .code-copy:active {
+    scale: 0.96;
+  }
+
+  /* ======================================================================== */
+  /* Snap scrolling                                                           */
+  /* ======================================================================== */
+
+  /* Only on tall desktop viewports where full-height sections fit;
+     `proximity` (not `mandatory`) so long sections never trap the scroll. */
+  @media (min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference) {
+    html.snap-enabled {
+      scroll-snap-type: y proximity;
+    }
+
+    html.snap-enabled [data-snap] {
+      scroll-snap-align: start;
+      scroll-snap-stop: normal;
+    }
+  }
+}
+
+/* ========================================================================== */
+/* Micro-type floor                                                            */
+/* ========================================================================== */
+
+/* Some arbitrary-size labels are tuned down to as little as 9px, which is under
+   the legible threshold. They all collapse to a single floor.
+
+   Deliberately unlayered: Tailwind's utilities live in @layer utilities, and
+   unlayered rules beat every layer regardless of specificity. `!important`
+   covers the `!text-[…]` overrides. */
+[class*='text-[0.5'],
+[class*='text-[0.6'] {
+  font-size: 0.7rem !important;
+}
+
+/* ========================================================================== */
+/* Ultrawide                                                                   */
+/* ========================================================================== */
+
+/* The column is capped at 1200px, a third of a 3440px screen with text sized
+   for a laptop. `zoom` scales the whole composition, pixel caps included, so
+   these screens get the 1920px proportions. The two factors are the knob. */
+@media screen and (min-width: 2200px) {
+  html {
+    zoom: 1.3;
+  }
+}
+@media screen and (min-width: 3200px) {
+  html {
+    zoom: 1.7;
+  }
+}
+
+/* ========================================================================== */
+/* Motion preferences — everything above degrades to "instantly visible".      */
+/* ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  /* Looping and spatial animation stops. Transitions are shortened rather than
+     annihilated: a hover that changes colour over 120ms is feedback, and a
+     blanket `0.01ms` removes the acknowledgement along with the movement. */
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 120ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .reveal,
+  .reveal-left,
+  .reveal-line {
+    opacity: 1;
+    transform: none;
+  }
+
+  .system-map .node {
+    opacity: 1;
+  }
+
+  .system-map .edge {
+    stroke-dashoffset: 0;
+  }
+
+  .rise-line > span,
+  .rise-after {
+    animation: none;
+  }
+}
+
+/* Printing a CV is a real use case for recruiters. */
+@media print {
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .panel {
+    border: 1px solid #ccc;
+    background: none;
+  }
+  /* Decorative ink-eaters: a printed record should be text, not artwork. */
+  .core-chip,
+  .system-map {
+    display: none !important;
+  }
+  .reveal,
+  .reveal-left {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

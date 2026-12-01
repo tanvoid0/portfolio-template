@@ -1,0 +1,164 @@
+{
+  "label": "Electrician and installation trades",
+  "look": "clean",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "tiles",
+        "source": "figures"
+      },
+      {
+        "block": "cards",
+        "source": "jobs",
+        "fields": {
+          "date": "year"
+        }
+      },
+      {
+        "block": "bars",
+        "source": "hours"
+      },
+      {
+        "block": "matrix",
+        "source": "competence",
+        "fields": {
+          "title": "system",
+          "group": "task",
+          "value": "level"
+        }
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "table",
+        "source": "tickets",
+        "fields": {
+          "date": "expires"
+        }
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "practices"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "figures": {
+      "label": "In numbers",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Measure",
+          "type": "text"
+        },
+        {
+          "key": "value",
+          "label": "Count",
+          "type": "number"
+        }
+      ],
+      "items": []
+    },
+    "jobs": {
+      "label": "Recent jobs",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Job",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What was done",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": []
+    },
+    "hours": {
+      "label": "Hours by kind of work",
+      "fields": [
+        {
+          "key": "work",
+          "label": "Work",
+          "type": "text"
+        },
+        {
+          "key": "hours",
+          "label": "Hours",
+          "type": "number"
+        }
+      ],
+      "items": []
+    },
+    "competence": {
+      "label": "Where I am signed off",
+      "fields": [
+        {
+          "key": "system",
+          "label": "System",
+          "type": "text"
+        },
+        {
+          "key": "task",
+          "label": "Task",
+          "type": "text"
+        },
+        {
+          "key": "level",
+          "label": "Level, 1 to 3",
+          "type": "number"
+        }
+      ],
+      "items": []
+    },
+    "tickets": {
+      "label": "Cards and tickets",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Ticket",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Issued by",
+          "type": "text"
+        },
+        {
+          "key": "expires",
+          "label": "Expires",
+          "type": "date"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "Which cards and tickets do you hold, who issued them and when do they expire? Do not give card numbers.",
+    "Which recent jobs may be shown? Leave out client names and addresses unless the client agreed.",
+    "Do you keep a log of hours by kind of work?"
+  ]
+}

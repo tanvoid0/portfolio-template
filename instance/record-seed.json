@@ -1,0 +1,76 @@
+{
+  "contact": {
+    "firstName": "Alex",
+    "lastName": "Sample",
+    "phone": "[enter your phone number in the dashboard]",
+    "email": "[enter your contact address in the dashboard]",
+    "addressLine": "[enter your street address in the dashboard]",
+    "postalCode": "[enter in the dashboard]",
+    "city": "Norwich",
+    "country": "United Kingdom",
+    "dateOfBirth": "",
+    "nationality": "[enter in the dashboard]",
+    "workAuthorisation": "Authorised to work in the United Kingdom.",
+    "permitDetail": "[enter your visa or status detail in the dashboard]",
+    "noticePeriod": "One month",
+    "earliestStart": "",
+    "salaryExpectation": "[enter in the dashboard]",
+    "remotePreference": "On site, with planning days from home",
+    "commutableTo": "Norwich and nearby towns",
+    "linkedin": "https://example.com/linkedin",
+    "github": "",
+    "website": ""
+  },
+  "engagements": [
+    {
+      "id": "eng-market",
+      "period": "2021 - present",
+      "employer": "Northwind Arts Centre",
+      "client": "[client name, enter in the dashboard]",
+      "system": "Courtyard market",
+      "stack": [],
+      "category": "event",
+      "task": "Moved a market indoors on the day",
+      "detail": "Had a floor plan for the hall drawn up beforehand and a time by which to decide.",
+      "outcome": "Every trader kept a pitch. [Add the takings in the dashboard.]",
+      "ownership": "owned"
+    },
+    {
+      "id": "eng-calendar",
+      "period": "2018 - 2021",
+      "employer": "Contoso Hall",
+      "client": "[client name, enter in the dashboard]",
+      "system": "Bookings calendar",
+      "stack": [],
+      "category": "improvement",
+      "task": "Replaced a paper diary with a shared calendar",
+      "detail": "Agreed one rule for who may confirm a hire.",
+      "outcome": "Double bookings stopped being reported.",
+      "ownership": "shared"
+    }
+  ],
+  "documents": [
+    {
+      "id": "doc-degree",
+      "title": "BA Events Management: certificate",
+      "issuer": "Example University",
+      "issued": "2018-07",
+      "expires": null,
+      "reference": "[certificate reference, enter in the dashboard]",
+      "url": "",
+      "note": ""
+    },
+    {
+      "id": "doc-first-aid",
+      "title": "First aid at work certificate",
+      "issuer": "Example Training",
+      "issued": "2025-03",
+      "expires": "2028-03",
+      "reference": "[enter the document reference in the dashboard]",
+      "url": "",
+      "note": ""
+    }
+  ],
+  "accessNote": "You were sent this link for one application. It includes details that are not on the public site, so please keep it to the people hiring.",
+  "updatedAt": "2026-01-01T00:00:00.000Z"
+}

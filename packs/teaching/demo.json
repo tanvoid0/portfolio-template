@@ -1,0 +1,154 @@
+{
+  "profile": {
+    "name": "Daniel Example",
+    "headline": "Secondary science teacher",
+    "roleTitles": [],
+    "summary": "An invented teacher who would rather run the experiment than describe it, and keeps a lunchtime science club.",
+    "shortSummary": "An invented teacher who would rather run the experiment than describe it, and keeps a lunchtime science club.",
+    "location": "Bristol",
+    "locationRegion": "Bristol, United Kingdom",
+    "countryCode": "GB",
+    "email": "daniel@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 0,
+    "jobTitleForSchema": "Secondary science teacher",
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      }
+    ]
+  },
+  "employment": [
+    {
+      "id": "school",
+      "role": "Teacher of Science",
+      "company": "Example Academy",
+      "companyShort": "Academy",
+      "location": "Bristol",
+      "country": "United Kingdom",
+      "start": "2020-09",
+      "end": null,
+      "team": "",
+      "summary": "Science for ages 11 to 18.",
+      "duties": [
+        "Plan and teach chemistry and combined science.",
+        "Run a weekly science club."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "main",
+      "label": "In the classroom",
+      "kind": "other",
+      "icon": "",
+      "blurb": "",
+      "items": [
+        {
+          "name": "Practical lessons"
+        },
+        {
+          "name": "Assessment for learning"
+        },
+        {
+          "name": "Adapting for different needs"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "PGCE",
+      "field": "Secondary Science",
+      "institution": "Example University",
+      "location": "United Kingdom",
+      "start": "2019",
+      "end": "2020"
+    },
+    {
+      "degree": "BSc",
+      "field": "Chemistry",
+      "institution": "Example University",
+      "location": "United Kingdom",
+      "start": "2016",
+      "end": "2019"
+    }
+  ],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "teaching": {
+      "label": "What I teach",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Subject or course",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "Who and how",
+          "type": "text"
+        },
+        {
+          "key": "level",
+          "label": "Age or level",
+          "type": "text"
+        }
+      ],
+      "items": [
+        {
+          "title": "Chemistry",
+          "detail": "Practical first, then the theory it needs.",
+          "level": "Ages 14 to 18"
+        },
+        {
+          "title": "Combined science",
+          "detail": "Mixed ability groups.",
+          "level": "Ages 11 to 16"
+        }
+      ]
+    },
+    "training": {
+      "label": "Training",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Course",
+          "type": "text"
+        },
+        {
+          "key": "provider",
+          "label": "Provider",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Safeguarding refresher",
+          "provider": "Example Training",
+          "year": "2025"
+        }
+      ]
+    }
+  }
+}

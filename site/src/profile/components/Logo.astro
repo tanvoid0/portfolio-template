@@ -1,0 +1,42 @@
+---
+/**
+ * The wordmark. With a name it is the name, set in the text face a step heavier
+ * than the links beside it: no badge, no terminal prompt in a box. Without one
+ * it falls back to the bare mark, which is what the favicon draws.
+ */
+import T from '@core/components/T.astro';
+import type { L10n } from '@lib/i18n';
+import { markPaths } from '../data/logo';
+
+export interface Props {
+  /** Wordmark. A person's name, so never translated. Omit for the bare mark. */
+  name?: string;
+  /** A short line under the wordmark. */
+  sub?: L10n;
+  /** Mark size in px, when there is no name. */
+  size?: number;
+  class?: string;
+}
+
+const { name, sub, size = 36, class: className = '' } = Astro.props;
+---
+
+{
+  name ? (
+    <span class={`flex flex-col leading-none ${className}`}>
+      <span class="font-600 tracking-[-0.01em] text-ink">{name}</span>
+      {sub && <T text={sub} class="placard mt-1 hidden whitespace-nowrap md:block" />}
+    </span>
+  ) : (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      focusable="false"
+      class={`text-ink ${className}`}
+      set:html={markPaths}
+    />
+  )
+}

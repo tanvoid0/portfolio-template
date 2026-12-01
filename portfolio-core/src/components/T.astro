@@ -1,0 +1,40 @@
+---
+/**
+ * One piece of text, in every language the site has for it.
+ *
+ * Both halves are always in the HTML; `scripts/lang.ts` sets `data-lang` on
+ * `<html>` and the `[data-l]` rule in each profile's `global.css` decides which
+ * one is displayed. Nothing here runs on the client.
+ *
+ * A value that was never translated — a plain string rather than a map — is
+ * emitted once, with no marker, so it survives every switch. That is what lets
+ * a site adopt a second language field by field instead of all at once.
+ *
+ * For anything larger than a run of text (a list whose length differs between
+ * languages, a whole card), skip this component and call `variants()` from
+ * `@lib/i18n` directly, putting `data-l` on the block itself.
+ */
+import { variants, type L10n } from '@lib/i18n';
+import { locales } from '@profile/data/locales';
+
+export interface Props {
+  text: L10n<string> | undefined;
+  /**
+   * Wrapper element. `fragment` emits the variants with no wrapper at all,
+   * for when the surrounding markup already provides one.
+   */
+  as?: 'span' | 'p' | 'div' | 'li' | 'dt' | 'dd' | 'label' | 'h1' | 'h2' | 'h3' | 'h4' | 'strong' | 'em' | 'fragment';
+  class?: string;
+  /** Anything else — id, style, data-* — lands on the wrapper. */
+  [key: string]: unknown;
+}
+
+const { text, as = 'span', class: className, ...rest } = Astro.props;
+
+const Tag = as === 'fragment' ? Fragment : as;
+const attrs = as === 'fragment' ? {} : { class: className, ...rest };
+const parts = variants(text, locales);
+const bare = parts.length === 1 && parts[0]!.locale === null;
+---
+
+<Tag {...attrs}>{bare ? parts[0]!.value : parts.map(({ locale, value }) => (<span data-l={locale?.code} lang={locale?.html}>{value}</span>))}</Tag>

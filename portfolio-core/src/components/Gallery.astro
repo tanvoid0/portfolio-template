@@ -1,0 +1,381 @@
+---
+/**
+ * A set of screenshots, as one strip you slide rather than a grid you click.
+ *
+ * The grid this replaces had two problems, and they came from the same place.
+ * Screenshots are not the same shape as each other — a desktop window is
+ * landscape, a phone shot is tall — so a grid of them is a column of wildly
+ * uneven boxes, and the only way to actually see one is to open it. That is a
+ * lightbox: a modal, a focus trap, an escape key and a scroll lock, all so a
+ * picture can be the size it should have been rendered at in the first place.
+ *
+ * So: one viewport of a fixed height, one picture at a time, `object-contain`
+ * so a portrait and a landscape shot are both whole. Sliding is the browser's
+ * own — `overflow-x: auto` with scroll snapping, which is a swipe on a phone, a
+ * two-finger push on a trackpad and an arrow key when the strip has focus, none
+ * of which is code here. The buttons and the marks are for the mouse, which has
+ * none of those.
+ *
+ * The caption travels inside its own slide rather than being swapped underneath
+ * by script. That is the whole reason the JavaScript below is short: it moves
+ * the strip and lights the right mark, and it is never the thing that decides
+ * what a picture is called. It also means the captions are still `<T>` nodes,
+ * so the translation panel can see them.
+ *
+ * ── What is shared and what is not ────────────────────────────────────────
+ *
+ * Same rule as `LangToggle`: each profile passes its own classes and its own
+ * words, and the markup and the behaviour are shared so they cannot drift
+ * between sites. The only classes written here are the ones that ARE the
+ * behaviour — the flex row, the snap points, the overflow — because a profile
+ * that overrode those would not be restyling the gallery, it would be breaking
+ * it. Everything a reader can see is `classes.*`, and everything a reader can
+ * hear is `labels.*`.
+ *
+ * A profile is expected to wrap this once with its own chrome rather than
+ * repeat the class strings at every call site.
+ *
+ * With one screenshot there is nothing to slide, and the controls are not
+ * rendered at all. With none, nothing renders.
+ */
+import Icon from '@profile/components/Icon.astro';
+import { baseLocale } from '@profile/data/locales';
+import T from './T.astro';
+import { shotRatio } from '../lib/shot-size';
+import { ts, type L10n } from '../lib/i18n';
+
+export interface Props {
+  /** `src` is a path under `public/` and is never translated; `alt` is prose. */
+  shots: readonly { src: string; alt: L10n; caption?: L10n; device?: 'phone' | 'window' }[];
+  /**
+   * The viewport's height, as utility classes. Behaviour, not decoration: a
+   * fixed height is what lets a portrait and a landscape shot share a strip
+   * without the page jumping as you slide. A download card wants a shorter one
+   * than a case study, which is the only reason it is a prop.
+   */
+  height?: string;
+  /**
+   * With a readable first picture the frame is sized to its aspect ratio, no
+   * taller than this (a CSS length) and no wider than its container. `height`
+   * is then only the fallback.
+   */
+  maxHeight?: string;
+  /** Every visible surface. A profile that passes none gets an unstyled slider. */
+  classes?: {
+    /** The bordered box around the pictures. */
+    frame?: string;
+    /** The picture's own backdrop, behind the letterboxing. */
+    stage?: string;
+    caption?: string;
+    /** The two arrow buttons. */
+    control?: string;
+    /** The row of jump marks. */
+    marks?: string;
+    /** One jump mark's hit area. */
+    mark?: string;
+    /** The line a mark draws — the part that changes colour. */
+    markBar?: string;
+    /** The class added to that line while its slide is the one on screen. */
+    markOn?: string;
+    /** The class it carries otherwise. Swapped for `markOn`, so make them a pair. */
+    markOff?: string;
+    counter?: string;
+    /** Device frames, drawn only for a shot that names a `device`. */
+    phone?: string;
+    phoneScreen?: string;
+    window?: string;
+    windowBar?: string;
+    windowDot?: string;
+  };
+  /** Read by a screen reader and by nobody else. */
+  labels?: {
+    region?: L10n;
+    previous?: L10n;
+    next?: L10n;
+    /** Prefixed to the shot's own caption on each jump button. */
+    show?: L10n;
+  };
+  class?: string;
+}
+
+const {
+  shots,
+  height = 'h-[20rem] sm:h-[26rem]',
+  maxHeight = '26rem',
+  classes = {},
+  labels = {},
+  class: className = '',
+} = Astro.props;
+
+const framed = shots.some((shot) => shot.device);
+
+/* The frame takes the shape of the first picture rather than a fixed box, so a
+   16:9 screenshot is not a small island in a wide grey bar. Dimensions are read
+   from the file at build time; if the file cannot be found or read, the fixed
+   `height` box is used exactly as before. Clamped so one odd crop cannot make
+   the frame a sliver or a banner. */
+const ratio = await (async (): Promise<number | null> => {
+  const first = shots[0]?.src;
+  if (!first || framed) return null;
+  const r = await shotRatio(first);
+  return r ? Math.min(2.2, Math.max(1.2, r)) : null;
+})();
+
+/* Framed mode: any shot that names a device. Each slide then draws its own
+   device, sized from its own file, inside one stage whose height is the same
+   for every slide, so sliding from a phone to a wide window moves nothing.
+   A stage with a phone in it is a fixed height; a stage of windows only takes
+   the height of the tallest one at this width (`cqw` is the figure's width),
+   capped so a squarish capture cannot make a tower. */
+const ratios = framed ? await Promise.all(shots.map((shot) => shotRatio(shot.src))) : [];
+const narrowest = Math.min(...ratios.map((r, i) => (shots[i]?.device === 'window' && r ? r : Infinity)));
+const stageHeight = !framed
+  ? ''
+  : shots.some((shot) => shot.device === 'phone') || !Number.isFinite(narrowest)
+    ? 'min(28rem, 130cqw)'
+    : `min(30rem, calc((100cqw - 2rem) / ${Math.max(1.2, narrowest).toFixed(3)} + 3.75rem))`;
+
+const word = {
+  region: 'Screenshots',
+  previous: 'Previous screenshot',
+  next: 'Next screenshot',
+  show: 'Screenshot',
+  ...labels,
+};
+
+const en = (value: L10n) => ts(value, baseLocale);
+const controlClass = classes.control ?? '';
+---
+
+{
+  shots.length > 0 && (
+    <figure
+      class={`not-prose ${ratio ? 'mx-auto' : ''} ${className}`}
+      style={framed
+        ? 'container-type: inline-size'
+        : ratio
+          ? `max-width: min(100%, calc(${maxHeight} * ${ratio.toFixed(3)}))`
+          : undefined}
+      data-gallery
+      data-mark-on={classes.markOn ?? ''}
+      data-mark-off={classes.markOff ?? ''}
+    >
+      <div class={classes.frame ?? ''} role="group" aria-roledescription="carousel" aria-label={en(word.region)}>
+        {/* `tabindex` is what makes the arrow keys work: a scroll container is
+            only keyboard-scrollable once it can hold focus. */}
+        <div
+          class="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden"
+          tabindex="0"
+          data-gallery-strip
+        >
+          {shots.map((shot, index) => (
+            <div
+              class="w-full shrink-0 snap-center snap-always"
+              role="group"
+              aria-roledescription="slide"
+              aria-label={`${index + 1} / ${shots.length}`}
+            >
+              <div
+                class={`relative isolate flex items-center justify-center overflow-hidden ${framed ? 'p-4' : ratio ? '' : height} ${classes.stage ?? ''}`}
+                style={framed ? `--h: ${stageHeight}; height: var(--h)` : ratio ? `aspect-ratio: ${ratio.toFixed(3)}` : undefined}
+              >
+                {/* Backfill: the same picture, blurred and cropped to fill, so a
+                    landscape shot in a wide frame (or a portrait in any frame) is
+                    letterboxed in its own colours rather than a flat slab. The
+                    URL is the same, so it costs no second download. */}
+                <img
+                  src={shot.src}
+                  alt=""
+                  aria-hidden="true"
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  draggable="false"
+                  class="pointer-events-none absolute inset-0 -z-10 h-full w-full scale-150 object-cover opacity-35 blur-3xl saturate-150"
+                />
+                {shot.device === 'phone' ? (
+                  /* The height is the stage's; the width is whatever the
+                     picture's own ratio makes of it, so no phone is ever
+                     squeezed to fit and none is cropped. */
+                  <div class={`flex h-full shrink-0 ${classes.phone ?? ''}`} data-device="phone">
+                    <img
+                      src={shot.src}
+                      alt={ts(shot.alt, baseLocale)}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable="false"
+                      style={ratios[index] ? `aspect-ratio: ${ratios[index]!.toFixed(4)}` : undefined}
+                      class={`block h-full w-auto max-w-none object-cover ${classes.phoneScreen ?? ''}`}
+                    />
+                  </div>
+                ) : shot.device === 'window' ? (
+                  /* Wide as the stage allows, but never taller than it: the
+                     width is capped by what the stage's height leaves for this
+                     picture's ratio after the title bar. */
+                  <div
+                    class={`flex flex-col overflow-hidden ${classes.window ?? ''}`}
+                    data-device="window"
+                    style={`width: min(100%, calc((var(--h) - 3.75rem) * ${(ratios[index] ?? 1.6).toFixed(4)}))`}
+                  >
+                    <div class={`flex shrink-0 items-center gap-1.5 ${classes.windowBar ?? ''}`} aria-hidden="true">
+                      <span class={classes.windowDot ?? ''} />
+                      <span class={classes.windowDot ?? ''} />
+                      <span class={classes.windowDot ?? ''} />
+                    </div>
+                    <img
+                      src={shot.src}
+                      alt={ts(shot.alt, baseLocale)}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      draggable="false"
+                      style={ratios[index] ? `aspect-ratio: ${ratios[index]!.toFixed(4)}` : undefined}
+                      class="block h-auto w-full"
+                    />
+                  </div>
+                ) : (
+                  <img
+                    src={shot.src}
+                    alt={ts(shot.alt, baseLocale)}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    draggable="false"
+                    class="max-h-full max-w-full object-contain"
+                  />
+                )}
+              </div>
+              {shot.caption && (
+                <figcaption class={classes.caption ?? ''}>
+                  <T text={shot.caption} />
+                </figcaption>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {shots.length > 1 && (
+        <div class="mt-3 flex items-center gap-3">
+          <button type="button" class={controlClass} aria-label={en(word.previous)} data-gallery-prev>
+            <Icon name="arrow" size={15} class="rotate-180" />
+          </button>
+          <button type="button" class={controlClass} aria-label={en(word.next)} data-gallery-next>
+            <Icon name="arrow" size={15} />
+          </button>
+
+          {/* A jump per shot, each wrapped in a finger's worth of height even
+              though the mark it draws is a couple of pixels. */}
+          <div class={`flex flex-1 flex-wrap items-center ${classes.marks ?? ''}`}>
+            {shots.map((shot, index) => (
+              <button
+                type="button"
+                class={`group shrink-0 ${classes.mark ?? ''}`}
+                aria-label={`${en(word.show)} ${index + 1}: ${ts(shot.caption ?? shot.alt, baseLocale)}`}
+                data-gallery-mark
+              >
+                <span class={`${classes.markBar ?? ''} ${classes.markOff ?? ''}`} data-gallery-bar />
+              </button>
+            ))}
+          </div>
+
+          <p class={`shrink-0 ${classes.counter ?? ''}`}>
+            <span data-gallery-counter>1</span>
+            <span> / {shots.length}</span>
+          </p>
+        </div>
+      )}
+    </figure>
+  )
+}
+
+<script>
+  /* Every gallery on the page, independently. There can be one per project on
+     a download shelf. */
+  for (const root of document.querySelectorAll<HTMLElement>('[data-gallery]')) {
+    const strip = root.querySelector<HTMLElement>('[data-gallery-strip]');
+    if (!strip) continue;
+
+    const slides = strip.children.length;
+    if (slides < 2) continue;
+
+    const marks = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-gallery-mark]'));
+    const previous = root.querySelector<HTMLButtonElement>('[data-gallery-prev]');
+    const next = root.querySelector<HTMLButtonElement>('[data-gallery-next]');
+    const counter = root.querySelector<HTMLElement>('[data-gallery-counter]');
+
+    /* The profile's two classes for a mark, handed over in the markup rather
+       than named here — this file has no opinion about what "current" looks
+       like. Split on whitespace so either may be several classes. */
+    const on = (root.dataset.markOn ?? '').split(/\s+/).filter(Boolean);
+    const off = (root.dataset.markOff ?? '').split(/\s+/).filter(Boolean);
+
+    /* Rounding rather than flooring: the reported index should be whichever
+       slide is mostly on screen, which is also what snapping will settle on.
+       The width is zero on the first call — this module runs before the strip
+       has been laid out — and dividing by it gives NaN, which is not an index
+       and silently leaves the counter reading "NaN" until the first scroll. */
+    const current = (): number => {
+      const width = strip.clientWidth;
+      if (!width) return 0;
+      return Math.min(slides - 1, Math.max(0, Math.round(strip.scrollLeft / width)));
+    };
+
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const go = (index: number): void =>
+      strip.scrollTo({
+        left: Math.min(slides - 1, Math.max(0, index)) * strip.clientWidth,
+        behavior: still.matches ? 'auto' : 'smooth',
+      });
+
+    function sync(): void {
+      const index = current();
+      marks.forEach((mark, at) => {
+        const active = at === index;
+        mark.setAttribute('aria-current', active ? 'true' : 'false');
+        const bar = mark.querySelector<HTMLElement>('[data-gallery-bar]');
+        if (!bar) return;
+        /* Remove before add: the two sets are a pair, and a profile that gives
+           the same class to both would otherwise lose it. */
+        bar.classList.remove(...(active ? off : on));
+        bar.classList.add(...(active ? on : off));
+      });
+      if (counter) counter.textContent = String(index + 1);
+      if (previous) previous.disabled = index === 0;
+      if (next) next.disabled = index === slides - 1;
+    }
+
+    /* The strip is focusable, so the browser already scrolls it on an arrow
+       key, but by a few pixels, which snapping then fights. Move a whole slide. */
+    strip.addEventListener('keydown', (event) => {
+      const to = { ArrowLeft: current() - 1, ArrowRight: current() + 1, Home: 0, End: slides - 1 }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      go(to);
+    });
+
+    previous?.addEventListener('click', () => go(current() - 1));
+    next?.addEventListener('click', () => go(current() + 1));
+    marks.forEach((mark, index) => mark.addEventListener('click', () => go(index)));
+
+    /* Scroll fires per frame while a swipe is in flight; one rAF per burst is
+       enough to keep the mark honest without a layout read on every one. */
+    let queued = false;
+    strip.addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          sync();
+        });
+      },
+      { passive: true },
+    );
+
+    /* A resize changes what `scrollLeft` means, and the strip does not re-snap
+       on its own once the viewport it was snapped in is a different width. */
+    window.addEventListener('resize', () => go(current()));
+
+    sync();
+  }
+</script>

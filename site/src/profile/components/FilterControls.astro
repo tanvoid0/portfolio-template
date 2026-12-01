@@ -1,0 +1,229 @@
+---
+/**
+ * The filter bar the Projects index and the Downloads shelf share: a search
+ * box, platform toggles, a frameworks menu and a sort. It renders only the
+ * controls and the live count; the page renders the cards after it, inside the
+ * same `[data-filter-root]`, each carrying the `data-*` from `facetAttrs`.
+ *
+ * Everything is rendered for everyone: with no JavaScript, and for a crawler,
+ * the whole list is present and the bar is inert. The script only ever hides,
+ * reorders and counts what a reader asked for.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import type { FacetPlatform } from '../data/facets';
+
+export interface Props {
+  platforms: { key: FacetPlatform; label: string; svg?: string }[];
+  frameworks: { key: string; label: string; svg?: string }[];
+  total: number;
+  /** Which recency label the sort shows: projects update, downloads release. */
+  recent: 'recentProjects' | 'recentDownloads';
+  hasStars?: boolean;
+}
+
+const { platforms, frameworks, total, recent, hasStars = false } = Astro.props;
+const en = (value: unknown) => ts(value as never, baseLocale);
+
+const sortOptions = [
+  { value: 'featured', label: en(ui.filters.sortOption.featured) },
+  { value: 'name', label: en(ui.filters.sortOption.name) },
+  { value: 'recent', label: en(ui.filters.sortOption[recent]) },
+  ...(hasStars ? [{ value: 'stars', label: en(ui.filters.sortOption.stars) }] : []),
+];
+
+const chip =
+  'flex min-h-9 items-center gap-1.5 bg-hull px-3 text-sm text-ink-dim transition-colors hover:text-ink aria-pressed:bg-ink aria-pressed:text-void';
+---
+
+<div class="no-print mb-16 flex flex-col gap-4 sm:mb-20">
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="relative block w-full min-w-0 max-w-md sm:w-auto sm:flex-1">
+      <span class="sr-only"><T text={ui.filters.searchLabel} as="fragment" /></span>
+      <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-dim">
+        <Icon name="search" size={16} />
+      </span>
+      <input
+        type="search"
+        class="field !pl-10"
+        data-filter-search
+        autocomplete="off"
+        placeholder={en(ui.filters.searchPlaceholder)}
+      />
+    </label>
+
+    <label class="flex shrink-0 items-center gap-2 text-sm text-ink-faint">
+      <T text={ui.filters.sortLabel} as="fragment" />
+      <select class="field w-auto" data-filter-sort aria-label={en(ui.filters.sortLabel)}>
+        {sortOptions.map((option) => <option value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+  </div>
+
+  {
+    (platforms.length > 1 || frameworks.length > 0) && (
+      <div class="flex flex-wrap items-center gap-1.5">
+        {platforms.length > 1 && (
+          <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={en(ui.filters.platformsLabel)}>
+            {platforms.map((platform) => (
+              <button type="button" data-filter-platform={platform.key} aria-pressed="false" class={chip}>
+                {platform.svg && <span class="size-3.5 shrink-0 *:size-full" set:html={platform.svg} />}
+                {platform.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {frameworks.length > 0 && (
+          <details class="relative" data-filter-fw>
+            <summary class="btn !text-sm flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+              <T text={ui.filters.frameworksLabel} as="fragment" />
+              <span class="readout text-data" data-filter-fw-badge data-tpl={en(ui.filters.frameworksCount)} hidden />
+              <Icon name="arrow" size={12} class="rotate-90" />
+            </summary>
+            <div class="absolute left-0 z-20 mt-1 w-64 border border-line bg-hull p-1.5">
+              <label class="relative block">
+                <span class="sr-only"><T text={ui.filters.frameworksLabel} as="fragment" /></span>
+                <span class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-faint">
+                  <Icon name="search" size={14} />
+                </span>
+                <input
+                  type="search"
+                  class="field !py-1.5 !pl-8 !text-sm"
+                  data-filter-fw-search
+                  autocomplete="off"
+                  placeholder={en(ui.filters.frameworksSearch)}
+                />
+              </label>
+              <div class="mt-1.5 max-h-60 overflow-auto">
+                {frameworks.map((framework) => (
+                  <label
+                    data-fw-row
+                    data-fw-name={framework.label.toLowerCase()}
+                    class="flex cursor-pointer items-center gap-2.5 px-2 py-1.5 text-sm text-ink-dim transition-colors hover:text-ink"
+                  >
+                    <input type="checkbox" value={framework.key} data-filter-framework class="accent-ink" />
+                    {framework.svg && <span class="size-4 shrink-0 *:size-full" set:html={framework.svg} />}
+                    <span class="min-w-0 truncate">{framework.label}</span>
+                  </label>
+                ))}
+                <p class="hidden px-2 py-1.5 text-sm text-ink-faint" data-filter-fw-empty>
+                  <T text={ui.filters.noMatch} as="fragment" />
+                </p>
+              </div>
+            </div>
+          </details>
+        )}
+
+        <button type="button" data-filter-clear hidden class="btn !bg-transparent !text-sm !text-ink-faint hover:!bg-hull-2 hover:!text-ink">
+          <Icon name="close" size={12} />
+          <T text={ui.filters.clear} as="fragment" />
+        </button>
+
+        <p
+          class="readout ml-auto shrink-0 text-sm text-ink-faint"
+          data-filter-count
+          data-tpl={en(ui.filters.count)}
+          aria-live="polite"
+        >
+          {en(ui.filters.count).replace('{shown}', String(total)).replace('{total}', String(total))}
+        </p>
+      </div>
+    )
+  }
+</div>
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-filter-root]')) {
+    const items = Array.from(root.querySelectorAll<HTMLElement>('[data-item]'));
+    if (!items.length) continue;
+
+    const search = root.querySelector<HTMLInputElement>('[data-filter-search]');
+    const sort = root.querySelector<HTMLSelectElement>('[data-filter-sort]');
+    const platforms = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-filter-platform]'));
+    const frameworks = Array.from(root.querySelectorAll<HTMLInputElement>('[data-filter-framework]'));
+    const fwSearch = root.querySelector<HTMLInputElement>('[data-filter-fw-search]');
+    const fwRows = Array.from(root.querySelectorAll<HTMLElement>('[data-fw-row]'));
+    const fwEmpty = root.querySelector<HTMLElement>('[data-filter-fw-empty]');
+    const count = root.querySelector<HTMLElement>('[data-filter-count]');
+    const empty = root.querySelector<HTMLElement>('[data-filter-empty]');
+    const clear = root.querySelector<HTMLButtonElement>('[data-filter-clear]');
+    const fwBadge = root.querySelector<HTMLElement>('[data-filter-fw-badge]');
+
+    const num = (el: HTMLElement, key: string): number => Number(el.dataset[key] ?? 0);
+    const cmp: Record<string, (a: HTMLElement, b: HTMLElement) => number> = {
+      featured: (a, b) => num(a, 'index') - num(b, 'index'),
+      name: (a, b) => (a.dataset.name ?? '').localeCompare(b.dataset.name ?? ''),
+      recent: (a, b) => (b.dataset.date ?? '').localeCompare(a.dataset.date ?? ''),
+      stars: (a, b) => num(b, 'stars') - num(a, 'stars'),
+    };
+
+    function apply(): void {
+      const terms = (search?.value ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+      const pf = platforms.filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.filterPlatform!);
+      const fw = frameworks.filter((c) => c.checked).map((c) => c.value);
+
+      const visible: HTMLElement[] = [];
+      for (const item of items) {
+        const hay = item.dataset.search ?? '';
+        const itemPf = (item.dataset.platforms ?? '').split(' ').filter(Boolean);
+        const itemFw = (item.dataset.frameworks ?? '').split('|').filter(Boolean);
+        const on =
+          terms.every((t) => hay.includes(t)) &&
+          (pf.length === 0 || pf.some((p) => itemPf.includes(p))) &&
+          (fw.length === 0 || fw.some((f) => itemFw.includes(f)));
+        item.hidden = !on;
+        if (on) visible.push(item);
+      }
+
+      // Reorder by moving nodes, not by setting style.order: this site's CSP
+      // forbids runtime inline styles, so an `order` would be dropped silently.
+      const mode = sort?.value ?? 'featured';
+      const container = items[0].parentElement;
+      if (container) for (const el of [...visible].sort(cmp[mode] ?? cmp.featured)) container.appendChild(el);
+
+      empty?.classList.toggle('hidden', visible.length > 0);
+      if (count) count.textContent = (count.dataset.tpl ?? '{shown} / {total}')
+        .replace('{shown}', String(visible.length))
+        .replace('{total}', String(items.length));
+      if (clear) clear.hidden = !(terms.length || pf.length || fw.length || mode !== 'featured');
+      if (fwBadge) {
+        fwBadge.hidden = fw.length === 0;
+        fwBadge.textContent = fw.length ? (fwBadge.dataset.tpl ?? '{n}').replace('{n}', String(fw.length)) : '';
+      }
+    }
+
+    search?.addEventListener('input', apply);
+    search?.addEventListener('search', apply);
+    sort?.addEventListener('change', apply);
+    for (const button of platforms)
+      button.addEventListener('click', () => {
+        button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+        apply();
+      });
+    for (const box of frameworks) box.addEventListener('change', apply);
+    fwSearch?.addEventListener('input', () => {
+      const q = fwSearch.value.toLowerCase().trim();
+      let shown = 0;
+      for (const row of fwRows) {
+        const on = !q || (row.dataset.fwName ?? '').includes(q);
+        row.hidden = !on;
+        if (on) shown += 1;
+      }
+      fwEmpty?.classList.toggle('hidden', shown > 0);
+    });
+    clear?.addEventListener('click', () => {
+      if (search) search.value = '';
+      for (const button of platforms) button.setAttribute('aria-pressed', 'false');
+      for (const box of frameworks) box.checked = false;
+      if (sort) sort.value = 'featured';
+      root.querySelector<HTMLDetailsElement>('[data-filter-fw]')?.removeAttribute('open');
+      apply();
+    });
+
+    apply();
+  }
+</script>

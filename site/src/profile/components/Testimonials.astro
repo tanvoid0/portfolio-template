@@ -1,0 +1,43 @@
+---
+/**
+ * References: the colleague's words, then who they are.
+ *
+ * Not a star rating: a number nobody awarded, on a colleague's word, reads as
+ * vendor furniture. The name and role carry the endorsement on their own.
+ */
+import T from '@core/components/T.astro';
+import { ui } from '../data/ui';
+import type { Testimonial } from '../data/types';
+
+export interface Props {
+  testimonials: Testimonial[];
+}
+const { testimonials } = Astro.props;
+---
+
+{
+  testimonials.length === 0 ? (
+    <T as="p" text={ui.testimonials.empty} class="text-ink-dim" />
+  ) : (
+    <div class="grid gap-x-12 gap-y-16 lg:grid-cols-2">
+      {testimonials.map((entry, index) => (
+        <figure class="reveal flex flex-col" style={`--reveal-delay: ${index * 70}ms`}>
+          <blockquote class="grow">
+            <p class="text-lead text-ink">
+              <span aria-hidden="true">“</span>
+              <T text={entry.quote} />
+              <span aria-hidden="true">”</span>
+            </p>
+          </blockquote>
+
+          <figcaption class="mt-6">
+            <p class="font-600 text-ink">{entry.name}</p>
+            <p class="mt-0.5 text-ink-dim">
+              <T text={entry.role} />, {entry.company}
+            </p>
+          </figcaption>
+        </figure>
+      ))}
+    </div>
+  )
+}

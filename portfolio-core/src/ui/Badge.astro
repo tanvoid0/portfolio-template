@@ -1,0 +1,13 @@
+---
+/** The status pill. @see `badge.ts` */
+import type { HTMLAttributes } from 'astro/types';
+import { badge } from './badge';
+
+interface Props extends HTMLAttributes<'span'> {
+  tone?: 'neutral' | 'ok' | 'active' | 'idle' | 'danger';
+}
+
+const { tone, class: className, ...rest } = Astro.props;
+---
+
+<span class={badge({ tone, class: className })} {...rest}><slot /></span>

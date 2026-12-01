@@ -1,0 +1,53 @@
+---
+/**
+ * The downloads shelf as a filterable list of cards: the filter bar, then one
+ * `DownloadCard` per program. Replaces the one-at-a-time slideshow so the shelf
+ * works the same way the Projects index does. Every card is in the HTML, so the
+ * list is whole without JavaScript and the homepage's `#slug` link still lands.
+ */
+import T from '@core/components/T.astro';
+import FilterControls from './FilterControls.astro';
+import DownloadCard from './DownloadCard.astro';
+import { facetsOf, facetOptions, frameworkMatcher } from '../data/facets';
+import { ui } from '../data/ui';
+import type { ReleaseHistory } from '@lib/github';
+import type { Project, StackGroup } from '../data/types';
+
+export interface Props {
+  shelf: { project: Project; history: ReleaseHistory }[];
+  stackGroups: StackGroup[];
+  /** App slug to the slug of the grouped project whose page describes it. */
+  parentOf?: Map<string, string>;
+}
+const { shelf, stackGroups, parentOf = new Map<string, string>() } = Astro.props;
+
+const match = frameworkMatcher(stackGroups);
+const cards = shelf.map(({ project, history }, index) => ({
+  project,
+  history,
+  index,
+  facets: facetsOf(project, { assets: history.latest.assets, match, date: history.latest.publishedAt }),
+}));
+const options = facetOptions(cards.map((card) => card.facets));
+---
+
+<div data-filter-root>
+  <FilterControls
+    platforms={options.platforms}
+    frameworks={options.frameworks}
+    total={cards.length}
+    recent="recentDownloads"
+  />
+
+  <div class="flex flex-col gap-6" data-filter-items>
+    {
+      cards.map(({ project, history, facets, index }) => (
+        <DownloadCard project={project} history={history} facets={facets} index={index} href={`/projects/${parentOf.get(project.slug) ?? project.slug}`} />
+      ))
+    }
+  </div>
+
+  <p class="mt-8 hidden text-ink-dim" data-filter-empty>
+    <T text={ui.filters.noMatch} as="fragment" />
+  </p>
+</div>

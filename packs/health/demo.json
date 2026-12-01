@@ -1,0 +1,144 @@
+{
+  "profile": {
+    "name": "Priya Example",
+    "headline": "Staff nurse, children's wards",
+    "roleTitles": [],
+    "summary": "An invented nurse who likes explaining things to worried families and keeps handovers short and complete.",
+    "shortSummary": "An invented nurse who likes explaining things to worried families and keeps handovers short and complete.",
+    "location": "Leeds",
+    "locationRegion": "Leeds, United Kingdom",
+    "countryCode": "GB",
+    "email": "priya@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 0,
+    "jobTitleForSchema": "Staff nurse, children's wards",
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      }
+    ]
+  },
+  "employment": [
+    {
+      "id": "ward",
+      "role": "Staff Nurse",
+      "company": "Example Children's Hospital",
+      "companyShort": "Children's Hospital",
+      "location": "Leeds",
+      "country": "United Kingdom",
+      "start": "2021-09",
+      "end": null,
+      "team": "",
+      "summary": "Nursing on a general children's ward.",
+      "duties": [
+        "Care for children and keep their families informed.",
+        "Support student nurses on placement."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "main",
+      "label": "Clinical skills",
+      "kind": "other",
+      "icon": "",
+      "blurb": "",
+      "items": [
+        {
+          "name": "Early warning scoring"
+        },
+        {
+          "name": "Medicines administration"
+        },
+        {
+          "name": "Safeguarding"
+        },
+        {
+          "name": "Family communication"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "BSc",
+      "field": "Children's Nursing",
+      "institution": "Example University",
+      "location": "United Kingdom",
+      "start": "2018",
+      "end": "2021"
+    }
+  ],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "registrations": {
+      "label": "Professional registration",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Registration",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Held with",
+          "type": "text"
+        },
+        {
+          "key": "since",
+          "label": "Since",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Registered Nurse (Child)",
+          "body": "Example Nursing Council",
+          "since": "2021-09"
+        }
+      ]
+    },
+    "training": {
+      "label": "Training",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Course",
+          "type": "text"
+        },
+        {
+          "key": "provider",
+          "label": "Provider",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Paediatric life support",
+          "provider": "Example Training",
+          "year": "2025"
+        }
+      ]
+    }
+  }
+}

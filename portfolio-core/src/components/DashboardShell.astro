@@ -1,0 +1,231 @@
+---
+/**
+ * The chrome every dashboard screen wears.
+ *
+ * Sign-in, the section list, the storage warning, the toast and the
+ * confirmation dialog are the same on every dashboard route, so they are
+ * rendered once here and the page supplies only its own screen through the
+ * slot. `scripts/shell.ts` is the other half: the markup is here, the behaviour
+ * is there, and a new dashboard page needs neither written again.
+ *
+ * Every entry in the section list is a link to a real address — there is no
+ * tab-switching left to do. A page reached while signed out shows the sign-in
+ * form in place rather than bouncing to `/dashboard`, so a bookmarked advert or
+ * a half-written CV is still where you left it once you are through.
+ */
+import Base from '@profile/layouts/Base.astro';
+import Icon from '@profile/components/Icon.astro';
+import NavIcon from './NavIcon.astro';
+import Logo from '@profile/components/Logo.astro';
+import { markPaths } from '@profile/data/logo';
+import { DASHBOARD_NAV } from '@lib/dashboard-nav';
+import Alert from '@core/ui/Alert.astro';
+import Badge from '@core/ui/Badge.astro';
+import { button } from '@core/ui/button';
+
+export interface Props {
+  /** Browser title. The dashboard's own heading is the page's business. */
+  title?: string;
+  /** Which section list entry to mark as the one being looked at. */
+  active?: string;
+}
+
+const { title = 'Dashboard', active = 'overview' } = Astro.props;
+---
+
+<Base title={title} description="Private administration area." noindex>
+  <div class="min-h-screen">
+    <!-- Checking the session: neither view is right until the session answers. -->
+    <section data-view="boot" class="grid min-h-screen place-items-center px-5 py-12">
+      <div class="flex flex-col items-center gap-4">
+        <svg
+          class="animate-spin text-amber motion-reduce:animate-none"
+          viewBox="0 0 64 64"
+          width="28"
+          height="28"
+          aria-hidden="true"
+          focusable="false"
+          set:html={markPaths}
+        />
+        <p class="placard" role="status">Checking session</p>
+      </div>
+    </section>
+
+    <!-- ── Login ─────────────────────────────────────────── -->
+    <section data-view="login" hidden class="grid min-h-screen place-items-center px-5 py-12">
+      <div class="w-full max-w-md">
+        <div class="mb-8 flex flex-col items-center text-center">
+          <span class="grid size-14 place-items-center border border-line-bright bg-hull-2 text-amber">
+            <Icon name="lock" size={26} />
+          </span>
+          <h1 class="display-lg mt-6 text-ink">Dashboard</h1>
+          <p class="placard mt-2">Authorised access only</p>
+        </div>
+
+        <form data-login-form class="panel rivets p-8">
+          <label for="password" class="placard block">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            class="field mt-2"
+            placeholder="••••••••••••"
+          />
+
+          <Alert data-login-error hidden role="alert" class="mt-4" />
+
+          <button type="submit" class={button({ variant: 'primary', class: 'mt-6 w-full' })}>
+            <Icon name="key" size={15} />
+            Unlock
+          </button>
+        </form>
+
+        <p class="mt-6 text-center text-xs leading-relaxed text-ink-faint">
+          Not configured yet? Set <span class="readout text-ink-dim">ADMIN_PASSWORD_HASH</span>
+          {' and '}
+          <span class="readout text-ink-dim">SESSION_SECRET</span> in your Vercel environment variables.
+        </p>
+      </div>
+    </section>
+
+    <!-- ── Application ──────────────────────────────────── -->
+    <section data-view="app" hidden>
+      <!-- Sidebar (lg+): the section list moved here so a longer list stays reachable without wrapping. -->
+      <aside class="hidden lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:flex lg:w-60 lg:flex-col lg:border-r lg:border-line lg:bg-void">
+        <div class="caution-tape h-[2px] w-full shrink-0" aria-hidden="true"></div>
+        <div class="border-b border-line px-5 py-5">
+          <Logo name="Dashboard" sub="Record & access management" />
+        </div>
+
+        <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
+          <div class="flex flex-col gap-px bg-line">
+            {
+              DASHBOARD_NAV.map((item) => (
+                <a
+                  href={item.href}
+                  aria-current={item.id === active ? 'page' : undefined}
+                  class="flex items-center gap-3 bg-void px-4 py-3 text-left font-mono text-[0.68rem] uppercase tracking-[0.14em] text-ink-dim transition-colors hover:bg-hull-2 hover:text-ink aria-[current=page]:bg-hull-2 aria-[current=page]:text-amber"
+                >
+                  <NavIcon name={item.icon} size={14} />
+                  {item.label}
+                </a>
+              ))
+            }
+          </div>
+        </nav>
+
+        <div class="flex flex-col gap-2 border-t border-line p-3">
+          <a href="/" target="_blank" rel="noopener" class={button({ size: 'sm', class: 'w-full' })}>View site</a>
+          <button type="button" data-logout class={button({ size: 'sm', class: 'w-full' })}>Sign out</button>
+        </div>
+      </aside>
+
+      <!-- Topbar (below lg): the same list, horizontal and scrollable. -->
+      <header class="sticky top-0 z-40 border-b border-line bg-void/95 backdrop-blur lg:hidden">
+        <div class="caution-tape h-[2px] w-full" aria-hidden="true"></div>
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <Logo name="Dashboard" sub="Record & access management" />
+
+          <div class="flex items-center gap-2">
+            <a href="/" target="_blank" rel="noopener" class={button({ size: 'sm' })}>View site</a>
+            <button type="button" data-logout class={button({ size: 'sm' })}>Sign out</button>
+          </div>
+        </div>
+
+        <nav class="mx-auto max-w-7xl overflow-x-auto px-5 sm:px-8" aria-label="Dashboard sections">
+          <div class="flex w-max gap-px bg-line sm:w-auto sm:flex-wrap">
+            {
+              DASHBOARD_NAV.map((item) => (
+                <a
+                  href={item.href}
+                  aria-current={item.id === active ? 'page' : undefined}
+                  class="flex items-center gap-2 bg-void px-4 py-3 font-mono text-[0.68rem] uppercase tracking-[0.14em] text-ink-dim transition-colors hover:bg-hull-2 hover:text-ink aria-[current=page]:bg-hull-2 aria-[current=page]:text-amber"
+                >
+                  <NavIcon name={item.icon} size={14} />
+                  {item.label}
+                </a>
+              ))
+            }
+          </div>
+        </nav>
+      </header>
+
+      <!-- Storage warning: the dev file store is not viable in production -->
+      <div
+        data-storage-warning
+        hidden
+        class="border-b border-caution/40 bg-caution/10 px-5 py-3 text-center text-sm text-caution sm:px-8 lg:pl-60"
+      >
+        No database is connected. Data is being written to a temporary local file and{' '}
+        <strong>will be lost on the next deployment</strong>. Set <code>DATABASE_URI</code> before issuing real links.
+      </div>
+
+      <div class="lg:pl-60">
+        <main id="main" class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
+          <slot />
+        </main>
+      </div>
+    </section>
+
+    <!-- Toast -->
+    <div
+      data-toast
+      hidden
+      role="status"
+      aria-live="polite"
+      class="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 border border-line-bright bg-hull-2 px-5 py-3 font-mono text-sm text-ink shadow-lg"
+    >
+    </div>
+
+    <!-- Confirmation. A native <dialog> so focus trapping, Esc and the backdrop
+         come from the platform; only the skin is ours. -->
+    <dialog data-confirm class="w-[min(28rem,calc(100vw-2.5rem))] border border-line-bright bg-hull p-0 text-ink">
+      <form method="dialog" class="p-6 sm:p-7">
+        <Badge tone="danger">
+          <Icon name="lock" size={12} />
+          Confirm
+        </Badge>
+
+        <p data-confirm-message class="mt-5 leading-relaxed whitespace-pre-line text-ink-dim"></p>
+
+        <div class="mt-7 flex flex-wrap justify-end gap-2">
+          <button type="submit" value="cancel" data-confirm-cancel class={button()}>Cancel</button>
+          <button type="submit" value="ok" data-confirm-ok class={button({ variant: 'primary' })}>Confirm</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Keyboard shortcuts, shown by `?`. The keys themselves are wired in
+         `scripts/shortcuts.ts`; this only names them. -->
+    <dialog data-shortcuts-help class="w-[min(26rem,calc(100vw-2.5rem))] border border-line-bright bg-hull p-0 text-ink">
+      <form method="dialog" class="p-6 sm:p-7">
+        <Badge><Icon name="key" size={12} />Shortcuts</Badge>
+        <dl class="mt-5 grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm text-ink-dim">
+          <dt><kbd class="readout px-1.5">g</kbd> <kbd class="readout px-1.5">j</kbd></dt><dd>Jobs inbox</dd>
+          <dt><kbd class="readout px-1.5">g</kbd> <kbd class="readout px-1.5">a</kbd></dt><dd>Applications</dd>
+          <dt><kbd class="readout px-1.5">/</kbd></dt><dd>Search the inbox</dd>
+          <dt><kbd class="readout px-1.5">a</kbd></dt><dd>Assess the focused advert</dd>
+          <dt><kbd class="readout px-1.5">s</kbd></dt><dd>Save the document</dd>
+          <dt><kbd class="readout px-1.5">?</kbd></dt><dd>This list</dd>
+        </dl>
+        <div class="mt-7 flex justify-end">
+          <button type="submit" class={button({ variant: 'primary' })}>Close</button>
+        </div>
+      </form>
+    </dialog>
+  </div>
+
+  <script>
+    import { initShortcuts } from '@core/scripts/shortcuts';
+    initShortcuts();
+  </script>
+
+  <style>
+    dialog[data-confirm]::backdrop,
+    dialog[data-shortcuts-help]::backdrop {
+      background: color-mix(in srgb, var(--color-void) 78%, transparent);
+    }
+  </style>
+</Base>

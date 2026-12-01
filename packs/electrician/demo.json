@@ -1,0 +1,264 @@
+{
+  "profile": {
+    "name": "Dana Fieldwire",
+    "headline": "Electrician: commercial installation, testing and fault finding",
+    "roleTitles": [],
+    "summary": "Demo electrician working on commercial installation, inspection and testing, and fault finding.",
+    "shortSummary": "I install, test and fault find on commercial sites, and leave paperwork the next person can follow.",
+    "location": "Sheffield",
+    "locationRegion": "Sheffield, United Kingdom",
+    "countryCode": "GB",
+    "email": "dana.fieldwire@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "Available for contract work across Yorkshire.",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 7,
+    "jobTitleForSchema": "Electrician",
+    "languagesSpoken": []
+  },
+  "employment": [
+    {
+      "id": "contractor",
+      "role": "Installation Electrician",
+      "company": "Sample Electrical Ltd.",
+      "companyShort": "Sample",
+      "location": "Sheffield",
+      "country": "",
+      "start": "2021-03",
+      "end": null,
+      "team": "",
+      "summary": "Commercial fit out and maintenance.",
+      "duties": [
+        "Install containment, distribution boards and lighting controls.",
+        "Inspect, test and certify new circuits."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "NVQ 3",
+      "field": "Electrotechnical Services",
+      "institution": "Example College",
+      "location": "Sheffield",
+      "start": "2017",
+      "end": "2020"
+    }
+  ],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "figures": {
+      "label": "In numbers",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Measure",
+          "type": "text"
+        },
+        {
+          "key": "value",
+          "label": "Count",
+          "type": "number"
+        }
+      ],
+      "items": [
+        {
+          "name": "Years on the tools",
+          "value": 7
+        },
+        {
+          "name": "Boards installed",
+          "value": 140
+        },
+        {
+          "name": "Sites worked",
+          "value": 52
+        },
+        {
+          "name": "Apprentices mentored",
+          "value": 3
+        }
+      ]
+    },
+    "jobs": {
+      "label": "Recent jobs",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Job",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What was done",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "School kitchen rewire",
+          "detail": "New distribution board and 18 circuits, completed over a half term.",
+          "year": "2026"
+        },
+        {
+          "title": "Warehouse lighting",
+          "detail": "Replaced 220 fittings with occupancy controlled lighting.",
+          "year": "2025"
+        },
+        {
+          "title": "Clinic emergency lighting",
+          "detail": "Installed and commissioned a monitored system.",
+          "year": "2024"
+        }
+      ]
+    },
+    "hours": {
+      "label": "Hours by kind of work",
+      "fields": [
+        {
+          "key": "work",
+          "label": "Work",
+          "type": "text"
+        },
+        {
+          "key": "hours",
+          "label": "Hours",
+          "type": "number"
+        }
+      ],
+      "items": [
+        {
+          "work": "Installation",
+          "hours": 820
+        },
+        {
+          "work": "Inspection and testing",
+          "hours": 410
+        },
+        {
+          "work": "Fault finding",
+          "hours": 260
+        },
+        {
+          "work": "Maintenance",
+          "hours": 180
+        }
+      ]
+    },
+    "competence": {
+      "label": "Where I am signed off",
+      "fields": [
+        {
+          "key": "system",
+          "label": "System",
+          "type": "text"
+        },
+        {
+          "key": "task",
+          "label": "Task",
+          "type": "text"
+        },
+        {
+          "key": "level",
+          "label": "Level, 1 to 3",
+          "type": "number"
+        }
+      ],
+      "items": [
+        {
+          "system": "Distribution",
+          "task": "Install",
+          "level": 3
+        },
+        {
+          "system": "Distribution",
+          "task": "Test",
+          "level": 3
+        },
+        {
+          "system": "Distribution",
+          "task": "Fault find",
+          "level": 2
+        },
+        {
+          "system": "Lighting controls",
+          "task": "Install",
+          "level": 3
+        },
+        {
+          "system": "Lighting controls",
+          "task": "Test",
+          "level": 2
+        },
+        {
+          "system": "Lighting controls",
+          "task": "Fault find",
+          "level": 2
+        },
+        {
+          "system": "Fire alarms",
+          "task": "Install",
+          "level": 2
+        },
+        {
+          "system": "Fire alarms",
+          "task": "Test",
+          "level": 1
+        }
+      ]
+    },
+    "tickets": {
+      "label": "Cards and tickets",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Ticket",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Issued by",
+          "type": "text"
+        },
+        {
+          "key": "expires",
+          "label": "Expires",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "18th Edition wiring regulations",
+          "body": "Demo Awarding Body",
+          "expires": "2029-01"
+        },
+        {
+          "title": "Inspection and testing",
+          "body": "Demo Awarding Body",
+          "expires": "2028-06"
+        },
+        {
+          "title": "Site safety card",
+          "body": "Sample Scheme",
+          "expires": "2027-09"
+        }
+      ]
+    }
+  }
+}

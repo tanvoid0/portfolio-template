@@ -1,0 +1,152 @@
+{
+  "profile": {
+    "name": "Maya Example",
+    "headline": "Illustrator and visual designer",
+    "roleTitles": [],
+    "summary": "An invented illustrator who draws maps, posters and the occasional very large wall.",
+    "shortSummary": "An invented illustrator who draws maps, posters and the occasional very large wall.",
+    "location": "Glasgow",
+    "locationRegion": "Glasgow, United Kingdom",
+    "countryCode": "GB",
+    "email": "maya@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 0,
+    "jobTitleForSchema": "Illustrator and visual designer",
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      }
+    ]
+  },
+  "employment": [
+    {
+      "id": "studio",
+      "role": "Designer",
+      "company": "Example Studio",
+      "companyShort": "Studio",
+      "location": "Glasgow",
+      "country": "United Kingdom",
+      "start": "2022-03",
+      "end": null,
+      "team": "",
+      "summary": "Print and exhibition design.",
+      "duties": [
+        "Design posters and exhibition panels."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "main",
+      "label": "Tools and craft",
+      "kind": "other",
+      "icon": "",
+      "blurb": "",
+      "items": [
+        {
+          "name": "Illustration"
+        },
+        {
+          "name": "Typography"
+        },
+        {
+          "name": "Print production"
+        },
+        {
+          "name": "Screen printing"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "BA",
+      "field": "Visual Communication",
+      "institution": "Example School of Art",
+      "location": "United Kingdom",
+      "start": "2018",
+      "end": "2021"
+    }
+  ],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "portfolio": {
+      "label": "Selected work",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Piece",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What it was for",
+          "type": "text"
+        },
+        {
+          "key": "image",
+          "label": "Picture",
+          "type": "image"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        },
+        {
+          "key": "link",
+          "label": "Link",
+          "type": "url"
+        }
+      ],
+      "items": [
+        {
+          "title": "A walking map of the old docks",
+          "detail": "Folded map for a community trust.",
+          "year": "2025"
+        },
+        {
+          "title": "Season posters",
+          "detail": "Four posters for a small theatre.",
+          "year": "2024"
+        }
+      ]
+    },
+    "clients": {
+      "label": "Who I have worked with",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Client",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What I did",
+          "type": "text"
+        }
+      ],
+      "items": [
+        {
+          "title": "Example Theatre",
+          "detail": "Season identity and posters."
+        }
+      ]
+    }
+  }
+}

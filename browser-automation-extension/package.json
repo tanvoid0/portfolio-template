@@ -1,0 +1,12 @@
+{
+  "name": "page-relay-extension",
+  "private": true,
+  "license": "MIT",
+  "version": "0.7.0",
+  "description": "Browser extension that reads the current page and relays it to a server you control",
+  "//": "No dependencies and no build step \u2014 Chrome loads this folder as-is. This file exists so `type: module` is declared rather than inferred: node only guesses ESM for a .js file with no package.json above it, and that guess is version-dependent. The workspace globs in pnpm-workspace.yaml do not match this directory, so pnpm ignores it.",
+  "type": "module",
+  "scripts": {
+    "test": "node test-match.mjs"
+  }
+}

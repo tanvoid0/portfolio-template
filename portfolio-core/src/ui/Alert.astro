@@ -1,0 +1,14 @@
+---
+/** A boxed message: the error under a form, the notice above an editor. @see `alert.ts` */
+import type { HTMLAttributes } from 'astro/types';
+import { alert } from './alert';
+
+interface Props extends HTMLAttributes<'p'> {
+  tone?: 'error' | 'notice';
+  size?: 'sm' | 'md';
+}
+
+const { tone, size, class: className, ...rest } = Astro.props;
+---
+
+<p class={alert({ tone, size, class: className })} {...rest}><slot /></p>

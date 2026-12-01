@@ -1,0 +1,36 @@
+{
+  "product": {
+    "tagline": "A volunteer rota that shows next week’s empty shifts before they become a problem.",
+    "summary": "Rota Board keeps one shared week of shifts for a small group of volunteers. Anyone can take a shift from their phone, unfilled ones are coloured, and a reminder goes to the group on Monday morning.",
+    "features": [
+      {
+        "title": "One shared week",
+        "detail": "Everybody sees the same board, so nobody keeps a private copy."
+      },
+      {
+        "title": "Gaps in colour",
+        "detail": "A shift with nobody on it stands out until somebody takes it."
+      },
+      {
+        "title": "Monday reminder",
+        "detail": "The group is told what is still open while there is time to fill it."
+      }
+    ],
+    "platforms": [
+      "Any web browser"
+    ]
+  },
+  "logo": "assets/logo.png",
+  "screenshots": [
+    {
+      "src": "docs/screenshots/01-week.png",
+      "caption": "The week",
+      "alt": "Five days of shifts with two empty ones highlighted"
+    },
+    {
+      "src": "docs/screenshots/02-shift.png",
+      "caption": "Taking a shift",
+      "alt": "A shift open on a phone with a button to take it"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+---
+/**
+ * The advert inbox.
+ *
+ * Static, like the dashboard it came out of: every row is fetched by the
+ * browser once the session is confirmed, so nothing about the adverts is
+ * rendered into a file on the server. The list and the import panel are a
+ * Preact island, `components/dashboard/inbox/`, mounted into the root below.
+ *
+ * Mounted by an ordinary module script rather than a `client:*` directive on
+ * purpose: the directive injects an inline hydration bootstrap, and this
+ * dashboard's CSP is `script-src 'self'` with no inline grant (vercel.json).
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Jobs" active="jobs">
+  <PageHeader title="Jobs" wide>
+    Adverts land here three ways: imported from an employer's board with the panel beside this list, captured by the
+    browser extension, or written in by anything else holding a job-board tool of its own. Open one to read it in full
+    and see what it asks for against what your record can actually evidence, before you spend an evening on the
+    application.
+  </PageHeader>
+
+  <div data-inbox-root></div>
+
+  <script>
+    import { mountInbox } from '../../../components/dashboard/inbox/mount';
+    mountInbox();
+  </script>
+</DashboardShell>

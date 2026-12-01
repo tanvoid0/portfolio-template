@@ -1,0 +1,117 @@
+---
+/**
+ * Backup and restore. A restore is checked before it is applied.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import Icon from '@profile/components/Icon.astro';
+import Alert from '@core/ui/Alert.astro';
+import Field from '@core/ui/Field.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+
+declare const __BLOG__: boolean;
+
+/** What a backup may carry. Ticking one is what puts it in the export. */
+const backupParts = [
+  { id: 'private', label: 'Private record', hint: 'Contact details and every gated section.' },
+  { id: 'content', label: 'Public content', hint: 'Everything on the public site.' },
+  { id: 'tokens', label: 'Access links', hint: 'Issued links, including the hashes that keep them working.' },
+  { id: 'log', label: 'Access log', hint: 'Recorded access attempts.' },
+  { id: 'applications', label: 'Applications', hint: 'Saved applications with their tailored CV and letter.' },
+  ...(__BLOG__
+    ? [
+        { id: 'posts', label: 'Blog posts', hint: 'Drafts, published posts and their view counts.' },
+        { id: 'media', label: 'Blog images', hint: 'Large. Off unless ticked, and never in the weekly email.', off: true },
+      ]
+    : []),
+];
+---
+
+<DashboardShell title="Backup" active="backup">
+  <PageHeader title="Backup & restore">
+    A backup is one JSON file holding every section you select. Restoring it puts the stored data back exactly
+    as it was, including the access links, which keep working because their hashes travel with the file.
+  </PageHeader>
+
+  <div class="grid gap-8 lg:grid-cols-2 lg:items-start">
+    <!-- Export -->
+    <section class="panel rivets p-6 sm:p-8">
+      <span class="placard text-amber">Step one</span>
+      <h2 class="font-display mt-2 text-2xl font-600 uppercase tracking-tight text-ink">Download</h2>
+
+      <div data-backup-parts class="mt-6 space-y-2">
+        {
+          backupParts.map((part) => (
+            <label class="flex cursor-pointer gap-3 border border-line p-3 transition-colors hover:border-line-bright">
+              <input
+                type="checkbox"
+                name="parts"
+                value={part.id}
+                checked={!('off' in part)}
+                class="mt-1 size-4 shrink-0 accent-amber"
+              />
+              <span>
+                <span class="block text-sm text-ink">{part.label}</span>
+                <span class="mt-0.5 block text-xs leading-snug text-ink-faint">{part.hint}</span>
+              </span>
+            </label>
+          ))
+        }
+      </div>
+
+      <Alert class="mt-5 !text-xs leading-relaxed">
+        The file contains your full private record in clear text. Store it somewhere you would keep a passport
+        scan, not a shared drive.
+      </Alert>
+
+      <button type="button" data-download-backup class={button({ variant: 'primary', class: 'mt-6 w-full' })}>
+        <Icon name="document" size={15} />
+        Download backup
+      </button>
+    </section>
+
+    <!-- Import -->
+    <section class="panel rivets p-6 sm:p-8">
+      <span class="placard text-amber">Step two</span>
+      <h2 class="font-display mt-2 text-2xl font-600 uppercase tracking-tight text-ink">Restore</h2>
+      <p class="mt-2 text-sm leading-relaxed text-ink-dim">
+        Older backup versions are migrated forward automatically. A bare public-content or private-record JSON
+        file is accepted too.
+      </p>
+
+      <Field label="Backup file" class="mt-6">
+        <input
+          id="bk-file"
+          type="file"
+          accept="application/json,.json"
+          data-backup-file
+          class="field mt-1.5 !py-2 text-xs file:mr-3 file:border-0 file:bg-hull-2 file:px-3 file:py-1.5 file:font-mono file:text-[0.62rem] file:uppercase file:tracking-[0.12em] file:text-amber"
+        />
+      </Field>
+
+      <Field label="Access links" class="mt-4">
+        <select id="bk-mode" data-backup-mode class="field mt-1.5">
+          <option value="merge">Merge: keep links that are not in the file</option>
+          <option value="replace">Replace: delete any link not in the file</option>
+        </select>
+      </Field>
+
+      <pre
+        data-backup-preview
+        hidden
+        class="readout mt-5 max-h-64 overflow-auto border border-line bg-void/60 p-4 text-xs leading-relaxed text-ink-dim"></pre>
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        <button type="button" data-check-backup class={button()}>Check file</button>
+        <button type="button" data-restore-backup class={button({ variant: 'primary' })} disabled>Restore</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { initBackup } from '@core/scripts/dashboard/backup';
+    initBackup();
+  </script>
+</DashboardShell>

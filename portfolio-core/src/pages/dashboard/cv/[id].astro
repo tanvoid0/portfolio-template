@@ -1,0 +1,24 @@
+---
+/**
+ * The CV for one saved application.
+ *
+ * Rendered on demand: the id is whatever was saved, and there is no list of
+ * them at build time. The server renders only the frame — the application is
+ * fetched by the browser under the session, so this page is no more readable
+ * without a password than the panel it replaced.
+ *
+ * The id living in the route rather than in memory is the point of the split.
+ * Reloading, bookmarking or pasting yourself the link all land back on the same
+ * advert, saying which job it is for.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import DocumentScreen from '@core/components/DocumentScreen.astro';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+---
+
+<DashboardShell title="CV" active="cv">
+  <DocumentScreen kind="cv" id={id} />
+</DashboardShell>

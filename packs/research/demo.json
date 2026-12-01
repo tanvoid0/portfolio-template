@@ -1,0 +1,292 @@
+{
+  "profile": {
+    "name": "Noor Example",
+    "headline": "Hydrologist studying how rivers recover after floods",
+    "roleTitles": [],
+    "summary": "Demo researcher. Hydrologist studying river recovery after floods with field surveys, remote sensing and long open records.",
+    "shortSummary": "I measure how river channels and their wildlife come back after large floods, using field surveys and open data.",
+    "location": "Bristol",
+    "locationRegion": "Bristol, United Kingdom",
+    "countryCode": "GB",
+    "email": "noor.example@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "Open to collaboration and postdoctoral roles.",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 4,
+    "jobTitleForSchema": "Research Associate",
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      },
+      {
+        "name": "French",
+        "level": "Conversational",
+        "code": "fr"
+      }
+    ]
+  },
+  "employment": [
+    {
+      "id": "postdoc",
+      "role": "Research Associate",
+      "company": "Example University",
+      "companyShort": "Example",
+      "location": "Bristol",
+      "country": "",
+      "start": "2024-01",
+      "end": null,
+      "team": "",
+      "summary": "Leads the field programme on post-flood channel change.",
+      "duties": [
+        "Run seasonal surveys at twelve river reaches.",
+        "Supervise two masters students."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "methods",
+      "label": "Methods",
+      "kind": "other",
+      "icon": "wrench",
+      "blurb": "",
+      "items": [
+        {
+          "name": "Field survey"
+        },
+        {
+          "name": "Remote sensing"
+        },
+        {
+          "name": "Mixed models"
+        }
+      ]
+    },
+    {
+      "id": "software",
+      "label": "Software",
+      "kind": "other",
+      "icon": "terminal",
+      "blurb": "",
+      "items": [
+        {
+          "name": "R"
+        },
+        {
+          "name": "Python"
+        },
+        {
+          "name": "QGIS"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "PhD",
+      "field": "Hydrology",
+      "institution": "Example University",
+      "location": "Bristol",
+      "start": "2020",
+      "end": "2023"
+    },
+    {
+      "degree": "MSc",
+      "field": "Environmental Science",
+      "institution": "Sample Institute",
+      "location": "Leeds",
+      "start": "2018",
+      "end": "2019"
+    }
+  ],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "metrics": {
+      "label": "At a glance",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Measure",
+          "type": "text"
+        },
+        {
+          "key": "value",
+          "label": "Count",
+          "type": "number"
+        }
+      ],
+      "items": [
+        {
+          "name": "Peer reviewed papers",
+          "value": 9
+        },
+        {
+          "name": "Citations",
+          "value": 214
+        },
+        {
+          "name": "River reaches surveyed",
+          "value": 12
+        },
+        {
+          "name": "Students supervised",
+          "value": 5
+        }
+      ]
+    },
+    "publications": {
+      "label": "Publications",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text"
+        },
+        {
+          "key": "venue",
+          "label": "Venue",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        },
+        {
+          "key": "link",
+          "label": "Link",
+          "type": "url"
+        }
+      ],
+      "items": [
+        {
+          "title": "Channel recovery times after an extreme flood",
+          "venue": "Journal of Demo Hydrology",
+          "year": "2026",
+          "link": "https://example.com/paper-1"
+        },
+        {
+          "title": "Gravel bar vegetation as a recovery signal",
+          "venue": "Sample River Research",
+          "year": "2025",
+          "link": "https://example.com/paper-2"
+        },
+        {
+          "title": "Open gauges for small catchments",
+          "venue": "Example Data Descriptors",
+          "year": "2023",
+          "link": "https://example.com/paper-3"
+        }
+      ]
+    },
+    "citations": {
+      "label": "Citations by year",
+      "fields": [
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        },
+        {
+          "key": "citations",
+          "label": "Citations",
+          "type": "number"
+        }
+      ],
+      "items": [
+        {
+          "year": "2022",
+          "citations": 11
+        },
+        {
+          "year": "2023",
+          "citations": 29
+        },
+        {
+          "year": "2024",
+          "citations": 48
+        },
+        {
+          "year": "2025",
+          "citations": 61
+        },
+        {
+          "year": "2026",
+          "citations": 65
+        }
+      ]
+    },
+    "talks": {
+      "label": "Talks",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text"
+        },
+        {
+          "key": "venue",
+          "label": "Where",
+          "type": "text"
+        },
+        {
+          "key": "date",
+          "label": "Date",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "What a river does the year after",
+          "venue": "Demo Geoscience Meeting",
+          "date": "2026-04"
+        },
+        {
+          "title": "Surveying with volunteers",
+          "venue": "Sample Field Methods Workshop",
+          "date": "2025-09"
+        }
+      ]
+    },
+    "funding": {
+      "label": "Funding",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Grant",
+          "type": "text"
+        },
+        {
+          "key": "funder",
+          "label": "Funder",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Recovery of upland channels",
+          "funder": "Example Research Council",
+          "year": "2025"
+        }
+      ]
+    }
+  }
+}

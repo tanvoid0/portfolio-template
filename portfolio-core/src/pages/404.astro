@@ -1,0 +1,36 @@
+---
+import Base from '@profile/layouts/Base.astro';
+import Icon from '@profile/components/Icon.astro';
+import T from '../components/T.astro';
+import { button } from '../ui/button';
+import { ts } from '../lib/i18n';
+import { strings } from '../lib/strings';
+import { baseLocale } from '@profile/data/locales';
+
+export const prerender = true;
+
+/* `<title>` and the description are attributes, so they hold one language —
+   the site's base locale. The body carries every language the site declares. */
+const copy = strings.notFound;
+---
+
+<Base title={ts(copy.title, baseLocale)} description={ts(copy.description, baseLocale)} noindex>
+  <main id="main" class="grid min-h-screen place-items-center px-5 py-16">
+    <div class="w-full max-w-lg text-center">
+      <span class="mx-auto grid size-16 place-items-center border border-line-bright bg-hull-2 text-amber">
+        <Icon name="wrench" size={30} />
+      </span>
+
+      <p class="readout mt-8 text-6xl font-500 text-line-bright">404</p>
+      <T as="h1" text={copy.heading} class="display-lg mt-3 text-ink" />
+      <T as="p" text={copy.body} class="mt-4 leading-relaxed text-ink-dim" />
+
+      <div class="mt-9 flex flex-wrap justify-center gap-3">
+        <a href="/" class={button({ variant: 'primary' })}>
+          <T text={strings.returnToProfile} />
+          <Icon name="arrow" size={15} />
+        </a>
+      </div>
+    </div>
+  </main>
+</Base>

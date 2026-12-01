@@ -1,0 +1,49 @@
+---
+/**
+ * The record: employment, practice, education and references.
+ *
+ * These are the sections a recruiter reads *deliberately*,
+ * which makes them a destination rather than something to scroll past.
+ *
+ * A profile-owned route, declared in `profile.config.mjs`.
+ */
+import Base from '../layouts/Base.astro';
+import Blocks from '../blocks/Blocks.astro';
+import { layout } from '../data/layout';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import { getSiteContent } from '../content';
+
+export const prerender = true;
+
+const content = await getSiteContent();
+const { profile } = content;
+
+const en = (value: unknown) => ts(value as never, baseLocale);
+const site = Astro.site!.href.replace(/\/$/, '');
+
+const title = `Experience | ${profile.name}`;
+const description = en(ui.sections.experience.lead);
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Overview', item: site },
+    { '@type': 'ListItem', position: 2, name: 'Experience', item: `${site}/experience` },
+  ],
+};
+---
+
+<Base title={title} description={description} schema={[breadcrumbSchema]}>
+  <Header name={profile.name} />
+
+  <main id="main" class="pt-16">
+    <Blocks sections={layout.experience} content={content} headed />
+  </main>
+
+  <Footer profile={profile} />
+</Base>

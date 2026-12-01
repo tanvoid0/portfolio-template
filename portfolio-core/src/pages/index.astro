@@ -1,0 +1,16 @@
+---
+/**
+ * The homepage is entirely the profile's own — its sections, its structured
+ * data, its layout. This file exists only so Astro has a route to render, and
+ * so `PORTFOLIO` decides whose homepage that is.
+ *
+ * Every other route under `src/pages` is shared: the dashboard, the token-gated
+ * record, the error pages. They take their look from `@profile/layouts` and
+ * `@profile/styles` instead of being replaced outright.
+ */
+import Home from '@profile/pages/Home.astro';
+
+export const prerender = true;
+---
+
+<Home />

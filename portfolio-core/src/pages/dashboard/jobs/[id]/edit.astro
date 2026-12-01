@@ -1,0 +1,113 @@
+---
+import { CURRENCY } from '../../../../lib/region';
+/**
+ * One advert, correctable.
+ *
+ * What the scraper made of an advert is often nearly right and occasionally
+ * wrong: a title with the board's suffix on it, a description that swallowed
+ * the similar-jobs rail. Everything here is written back through
+ * `PUT /api/admin/jobs` under the same id, so it updates the row rather than
+ * importing a second copy of it.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import Field from '@core/ui/Field.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+---
+
+<DashboardShell title="Editing advert" active="jobs">
+  <div data-job-id={id}>
+    <a href={`/dashboard/jobs/${id}`} class="placard text-ink-faint transition-colors hover:text-ink">
+      ← Back to the advert
+    </a>
+
+    <section class="panel mt-4 p-6">
+      <h1 class="font-display text-xl font-600 tracking-tight text-ink">
+        Editing <span data-job-title></span>
+      </h1>
+
+      <div class="mt-6 grid gap-8 xl:grid-cols-2 xl:items-start">
+        <div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <Field label="Title">
+              <input data-job-field="title" class="field mt-1.5" />
+            </Field>
+            <Field label="Company">
+              <input data-job-field="company" class="field mt-1.5" />
+            </Field>
+            <Field label="Location">
+              <input data-job-field="location" class="field mt-1.5" />
+            </Field>
+            <Field label="Contract">
+              <input data-job-field="contract" class="field mt-1.5" placeholder="Full-time · Remote" />
+            </Field>
+            <Field label="Salary from">
+              <input type="number" data-job-field="salaryMin" class="field mt-1.5" />
+            </Field>
+            <Field label="Salary to">
+              <input type="number" data-job-field="salaryMax" class="field mt-1.5" />
+            </Field>
+            <Field label="Currency">
+              <input data-job-field="currency" class="field mt-1.5" placeholder={CURRENCY} />
+            </Field>
+            <Field label="Posted">
+              <input type="date" data-job-field="posted" class="field mt-1.5" />
+            </Field>
+            <Field label="Link to the advert" class="sm:col-span-2">
+              <input data-job-field="url" class="field mt-1.5" placeholder="https://" />
+            </Field>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+            <label class="placard">The advert, in markdown</label>
+            <div class="flex gap-2">
+              <button type="button" data-job-format class={button({ size: 'sm' })}>Tidy formatting</button>
+              <button type="button" data-job-revert class={button({ size: 'sm' })} hidden>
+                Undo tidy
+              </button>
+            </div>
+          </div>
+          <textarea
+            data-job-field="description"
+            rows="18"
+            spellcheck="false"
+            class="field mt-1.5 !text-xs leading-relaxed"
+            placeholder="## What you'll do&#10;&#10;- Plan the weekly rota&#10;- **First aid** certificate"
+          />
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button type="button" data-job-save class={button({ variant: 'primary' })}>Save advert</button>
+            <a href={`/dashboard/jobs/${id}`} class={button()}>Cancel</a>
+            <button type="button" data-job-delete class={button({ variant: 'danger', class: 'ml-auto' })}>
+              Delete advert
+            </button>
+          </div>
+        </div>
+
+        <div class="xl:sticky xl:top-10">
+          <h2 class="placard">As it will read</h2>
+          <div data-job-preview class="mt-3"></div>
+          <p class="mt-2 text-xs leading-relaxed text-ink-faint">
+            Headings, bullets, <span class="readout text-ink-dim">**weight**</span>, links, fenced code and tables are
+            rendered here as you type. A changed advert drops the fit verdict worked out from the old wording, which is
+            deliberate: assess it again.
+          </p>
+
+          <p class="mt-3 text-xs leading-relaxed text-ink-faint">
+            <strong class="text-ink-dim">Tidy formatting</strong> asks the model to lay a scraped advert out again — headings,
+            bullets, paragraph breaks — in the advert's own words. The result is refused outright if a single word was
+            dropped, added or reworded, so it cannot quietly become a different advert. Nothing is stored until you save.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { initJobEdit } from '@core/scripts/dashboard/jobs';
+    initJobEdit();
+  </script>
+</DashboardShell>

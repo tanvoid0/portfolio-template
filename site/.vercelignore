@@ -1,0 +1,19 @@
+# Uploaded only by `vercel deploy` from this machine — git deployments ignore
+# this file and ship the repository, where none of these are tracked anyway.
+#
+# JOB/ holds scanned certificates, CVs and cover letters. It is source material
+# for writing the site, never part of it. Listed here as well as in .gitignore
+# so a CLI deploy cannot carry it up by way of the .gitignore fallback.
+JOB/
+
+# Local KV store — contains the real private record in development.
+.data/
+
+# Build caches. Rebuilt on Vercel; uploading them only slows the deploy.
+.astro/
+dist/
+
+# Settings and secrets.
+.env
+.env.*
+!.env.example

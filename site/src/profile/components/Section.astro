@@ -1,0 +1,74 @@
+---
+/**
+ * A page section with its header block.
+ *
+ * A section is its heading and a lead, on the page's one measure, with the feature section lifted onto a
+ * toned pane rather than ruled in accent tape.
+ *
+ * There used to be four vertical rhythms here (compact, proof, feature and a
+ * default), which is four rhythms and therefore no rhythm. There are now two:
+ * everything, and the one section that is the argument rather than the inventory.
+ */
+import T from '@core/components/T.astro';
+import type { L10n } from '@lib/i18n';
+
+export interface Props {
+  id: string;
+  title: L10n;
+  lead?: L10n;
+  snap?: boolean;
+  /**
+   * The one section on the page that is the argument rather than the inventory.
+   * A feature section is lifted onto a toned pane and given its heading at
+   * display size. There is deliberately no second one: a peak that repeats is a
+   * plateau.
+   */
+  feature?: boolean;
+  /**
+   * The page's title. A sub-page opens on a section rather than a hero, so its
+   * first section's heading is the page's one h1, set at display size.
+   */
+  h1?: boolean;
+  class?: string;
+}
+
+const { id, title, lead, snap = false, feature = false, h1 = false, class: className = '' } = Astro.props;
+
+/* One measure for prose, always. The old container ran to 1440px with nothing
+   capping the wide side, so a lead could set 120 characters long on a large
+   monitor, which was a big part of why the page read as cramped: no white space
+   was left for it to breathe into. */
+const pad = feature ? 'bg-hull py-20 sm:py-28' : 'py-16 sm:py-20';
+---
+
+<section
+  id={id}
+  data-snap={snap ? '' : undefined}
+  aria-labelledby={`${id}-heading`}
+  class={`relative scroll-mt-20 ${pad} ${className}`}
+>
+  <div class="relative mx-auto max-w-[1200px] px-5 sm:px-8">
+    <div class="mb-10 grid gap-6 sm:mb-12lg:grid-cols-12 lg:gap-8">
+      <T
+        as={h1 ? 'h1' : 'h2'}
+        text={title}
+        id={`${id}-heading`}
+        class={`reveal text-ink lg:col-span-6 ${feature || h1 ? 'display-xl' : 'display-lg'}`}
+        style="--reveal-delay: 60ms"
+      />
+
+      {
+        lead && (
+          <T
+            as="p"
+            text={lead}
+            class="reveal max-w-[52ch] text-ink lg:col-span-5 lg:col-start-8 lg:self-end"
+            style="--reveal-delay: 140ms"
+          />
+        )
+      }
+    </div>
+
+    <slot />
+  </div>
+</section>

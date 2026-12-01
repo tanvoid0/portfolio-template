@@ -1,0 +1,950 @@
+{
+  "name": "Portfolio: Draft",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "e817ae3f-5815-48d9-aaf7-b4d7a0e8052f",
+      "name": "Weekdays 07:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "portfolio-draft",
+        "options": {}
+      },
+      "id": "073b12f9-1dbe-48a9-912d-d8a52c80bfde",
+      "name": "On demand",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        220
+      ],
+      "notes": "POST here to run outside the schedule. The app itself never calls this one.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "83d379f3-2f78-4aaf-8609-f076ba30fe55",
+              "name": "base",
+              "value": "http://127.0.0.1:4333",
+              "type": "string"
+            },
+            {
+              "id": "24acf765-7ea9-4d51-a3d5-0a1292111b69",
+              "name": "minScore",
+              "value": "70",
+              "type": "string"
+            },
+            {
+              "id": "fa393c0a-8cb0-4798-b806-3383c43b62dd",
+              "name": "perRun",
+              "value": "3",
+              "type": "string"
+            },
+            {
+              "id": "80624a93-4ef9-44fd-bcf7-ce03a1610140",
+              "name": "chatId",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e62118cd-906d-4e9b-87b3-0170d17d4758",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        480,
+        0
+      ],
+      "notes": "Edit here, nowhere else. base is your local site; point it at the production URL to use the deployed one.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/overview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "4b803a2c-01b8-4894-a04a-13fae671a1b5",
+      "name": "Is it up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The first node of every workflow: refuse to run against a server that is\n// not there, or against the dev JSON file when the production record was meant.\nconst r = $input.first().json;\nif (!r || r.ok !== true) throw new Error('Portfolio is not answering at ' + $('Settings').first().json.base + '. Start pnpm dev first.');\nconst store = JSON.stringify(r).toLowerCase();\nif (!store.includes('mongo')) throw new Error('The dev server is on the JSON file store, not MongoDB. Set DATABASE_URI before running this.');\nreturn [{ json: { checked: true } }];\n"
+      },
+      "id": "2f86a56b-6f05-4d15-91c1-f1ad80d34b3f",
+      "name": "Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "921487eb-3bf7-420f-95ec-7b965c23cf71",
+      "name": "List inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "95ddc775-a5fd-44f6-80f4-8761f16e35f8",
+      "name": "List applications",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The derived \"shortlisted\" stage: fit present, no blockers, no application yet.\nconst s = $('Settings').first().json;\nconst jobs = $('List inbox').first().json.jobs ?? [];\nconst taken = new Set(($input.first().json.applications ?? []).map((a) => a.jobId).filter(Boolean));\nconst rows = jobs.filter((j) => {\n  if (!j.fit || taken.has(j.id)) return false;\n  const c = j.fit.constraints ?? {};\n  if (['authorisation', 'location', 'open'].some((k) => c[k]?.verdict === 'no')) return false;\n  return (j.fit.score ?? 0) >= Number(s.minScore);\n});\nrows.sort((a, b) => (b.fit.score ?? 0) - (a.fit.score ?? 0));\nreturn rows.slice(0, Number(s.perRun)).map((j) => ({ json: { id: j.id } }));\n"
+      },
+      "id": "174ca525-e74a-4d15-9259-73ad52235140",
+      "name": "Shortlist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        0
+      ],
+      "notes": "Three a morning. A draft costs two calls and a critique two more; twelve is the budget and a person reads three, not thirty.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "2802b74f-38b4-455a-96a9-e135950c1f50",
+      "name": "Each shortlisted advert",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "094e9209-98b9-4231-aaf6-a0bbf44edf89",
+      "name": "Read the advert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The verdict as instructions, the way the dashboard's fitNotes does it: amber\n// lines are evidence to surface, red lines are claims never to make. Then the\n// last critique's findings, so the second draft answers the first read back.\nfunction fitNotes(fit) {\n  if (!fit?.requirements?.length) return '';\n  const amber = fit.requirements.filter((r) => r.level === 'amber');\n  const red = fit.requirements.filter((r) => r.level === 'red');\n  return [\n    amber.length ? 'Requirements the record partly evidences; surface that evidence: ' + amber.map((r) => `${r.requirement} (${r.evidence})`).join('; ') : '',\n    red.length ? 'Requirements the record does not evidence; never claim these: ' + red.map((r) => r.requirement).join('; ') : '',\n  ].filter(Boolean).join('\\n');\n}\nfunction reviewNotes(findings) {\n  if (!findings?.length) return '';\n  return `A reviewer read the last draft and raised ${findings.length} findings. Answer every one of them in this draft.\\n` +\n    findings.map((f, i) => `${i + 1}. [${f.blocking ? 'must fix' : 'should fix'}] ${f.where}: ${f.problem} Fix: ${f.fix}`).join('\\n');\n}\n\nconst job = $input.first().json.job;\nreturn [{ json: { job, notes: fitNotes(job.fit), variant: '' } }];\n"
+      },
+      "id": "cdc2d353-165b-48e0-b795-a35e9583a70b",
+      "name": "First draft notes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ kind: 'cv', jobAd: $json.job.description, company: $json.job.company, role: $json.job.title, notes: $json.notes }) }}"
+      },
+      "id": "8ac67120-a7a5-45f3-86ce-11c91faa0f6e",
+      "name": "Write CV",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/critique",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ kind: 'cv', document: $json.document, jobAd: $('First draft notes').first().json.job.description, requirements: $('First draft notes').first().json.job.fit?.requirements ?? [] }) }}"
+      },
+      "id": "20f24d52-270c-4803-bb64-641dfd9d676c",
+      "name": "Read it back",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2880,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Recruiter"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Both rounds hand the same shape on, so what settles the CV reads its own\n// input and never a node that may not have run this iteration.\nconst draft = $('Write CV').first().json;\nreturn [{ json: { document: draft.document, variant: draft.variant ?? '', critique: $input.first().json.critique, rounds: 1 } }];\n"
+      },
+      "id": "42002494-4d3e-4ea2-b4f4-e710b83b5832",
+      "name": "Carry the draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose"
+          },
+          "conditions": [
+            {
+              "id": "d603aafe-06d3-4f94-8c2c-5de4b5153be8",
+              "leftValue": "={{ ($json.critique?.findings ?? []).filter((f) => f.blocking).length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6e074752-baec-4b6b-9ecf-f4188f31307d",
+      "name": "Blocking findings?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// The verdict as instructions, the way the dashboard's fitNotes does it: amber\n// lines are evidence to surface, red lines are claims never to make. Then the\n// last critique's findings, so the second draft answers the first read back.\nfunction fitNotes(fit) {\n  if (!fit?.requirements?.length) return '';\n  const amber = fit.requirements.filter((r) => r.level === 'amber');\n  const red = fit.requirements.filter((r) => r.level === 'red');\n  return [\n    amber.length ? 'Requirements the record partly evidences; surface that evidence: ' + amber.map((r) => `${r.requirement} (${r.evidence})`).join('; ') : '',\n    red.length ? 'Requirements the record does not evidence; never claim these: ' + red.map((r) => r.requirement).join('; ') : '',\n  ].filter(Boolean).join('\\n');\n}\nfunction reviewNotes(findings) {\n  if (!findings?.length) return '';\n  return `A reviewer read the last draft and raised ${findings.length} findings. Answer every one of them in this draft.\\n` +\n    findings.map((f, i) => `${i + 1}. [${f.blocking ? 'must fix' : 'should fix'}] ${f.where}: ${f.problem} Fix: ${f.fix}`).join('\\n');\n}\n\nconst job = $('First draft notes').first().json.job;\nconst findings = $input.first().json.critique?.findings ?? [];\nreturn [{ json: { job, notes: [fitNotes(job.fit), reviewNotes(findings)].filter(Boolean).join('\\n\\n'), variant: $input.first().json.variant ?? '' } }];\n"
+      },
+      "id": "0c61272c-738f-40fb-8a07-2ad78371d7ad",
+      "name": "Second draft notes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ kind: 'cv', jobAd: $json.job.description, company: $json.job.company, role: $json.job.title, notes: $json.notes, variant: $json.variant }) }}"
+      },
+      "id": "50225127-7819-4aff-a402-c2169a721e77",
+      "name": "Write CV again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3840,
+        440
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/critique",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ kind: 'cv', document: $json.document, jobAd: $('First draft notes').first().json.job.description, requirements: $('First draft notes').first().json.job.fit?.requirements ?? [] }) }}"
+      },
+      "id": "758bd53b-7da4-44a7-a51c-cf7f369ddc80",
+      "name": "Read it back again",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4080,
+        440
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Recruiter"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Two rounds, then it goes to a person whatever state it is in.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const draft = $('Write CV again').first().json;\nreturn [{ json: { document: draft.document, variant: draft.variant ?? '', critique: $input.first().json.critique, rounds: 2 } }];\n"
+      },
+      "id": "4258f723-4def-4a44-a68d-9e38475e938e",
+      "name": "Carry the second draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Whichever round ran last arrives here as the input. Nothing is looked up.\nreturn [{ json: $input.first().json }];\n"
+      },
+      "id": "78682b5d-08ea-46b6-bcfd-571b7b3d8f22",
+      "name": "Settle the CV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ kind: 'letter', jobAd: $('First draft notes').first().json.job.description, company: $('First draft notes').first().json.job.company, role: $('First draft notes').first().json.job.title, notes: $('First draft notes').first().json.notes }) }}"
+      },
+      "id": "fdb36341-8efb-444d-aef5-d1632a0d45b2",
+      "name": "Write letter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4800,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/critique",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ kind: 'letter', document: $json.document, jobAd: $('First draft notes').first().json.job.description, requirements: $('First draft notes').first().json.job.fit?.requirements ?? [] }) }}"
+      },
+      "id": "50afb75e-f3a9-48ef-a3d6-3bc9cdcd8060",
+      "name": "Read the letter back",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5040,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Recruiter"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/applications",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ application: {\n  id: 'app-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7),\n  company: $('First draft notes').first().json.job.company,\n  role: $('First draft notes').first().json.job.title,\n  reference: '',\n  jobAd: $('First draft notes').first().json.job.description,\n  cv: $('Settle the CV').first().json.document,\n  letter: $('Write letter').first().json.document ?? null,\n  critique: { cv: $('Settle the CV').first().json.critique, letter: $json.critique },\n  variant: $('Settle the CV').first().json.variant || undefined,\n  jobId: $('First draft notes').first().json.job.id,\n  url: $('First draft notes').first().json.job.url || $('First draft notes').first().json.job.externalUrl || '',\n  fit: $('First draft notes').first().json.job.fit,\n  source: 'Imported advert (n8n draft)',\n  notes: '',\n  status: 'draft'\n} }) }}"
+      },
+      "id": "09600a6e-f0dd-4228-915d-727886a18ef4",
+      "name": "Save as draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        5280,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Writer"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Never applied. The gate on the route would refuse it and the finger on Submit is the design.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const job = $('First draft notes').first().json.job;\nconst cv = $('Settle the CV').first().json;\nconst letter = $('Read the letter back').first().json.critique ?? { findings: [] };\nconst saved = $input.first().json;\nconst stops = (c) => (c?.findings ?? []).filter((f) => f.blocking).length;\nreturn [{ json: {\n  line: `${job.company}: ${job.title}. CV ${stops(cv.critique) ? stops(cv.critique) + ' blocking after ' + cv.rounds + ' round(s)' : 'clean'}, letter ${stops(letter) ? stops(letter) + ' blocking' : 'clean'}.`,\n  href: saved.ok ? `${$('Settings').first().json.base}/dashboard/cv/${encodeURIComponent(saved.application.id)}` : 'not saved: ' + (saved.error ?? ''),\n} }];\n"
+      },
+      "id": "d3355a4d-498e-43d3-9b39-9d25218095af",
+      "name": "Note the outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5520,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Titles and names come from adverts, and Telegram reads this message as HTML.\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst lines = $input.all().map((i) => esc(`${i.json.line}\\n${i.json.href}`));\nconst text = lines.length ? `<b>Drafts ready</b> ${new Date().toISOString().slice(0, 10)}\\n` + lines.join('\\n\\n') : 'Nothing shortlisted this morning.';\nreturn [{ json: { text } }];\n"
+      },
+      "id": "901a6cbd-187e-4201-b0c6-13e2173fb39b",
+      "name": "Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "4892d29b-a61d-44d3-8a77-7a47d1255093",
+      "name": "Telegram digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        6000,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Weekdays 07:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On demand": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Is it up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it up": {
+      "main": [
+        [
+          {
+            "node": "Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard": {
+      "main": [
+        [
+          {
+            "node": "List inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List inbox": {
+      "main": [
+        [
+          {
+            "node": "List applications",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List applications": {
+      "main": [
+        [
+          {
+            "node": "Shortlist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shortlist": {
+      "main": [
+        [
+          {
+            "node": "Each shortlisted advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each shortlisted advert": {
+      "main": [
+        [
+          {
+            "node": "Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the advert": {
+      "main": [
+        [
+          {
+            "node": "First draft notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "First draft notes": {
+      "main": [
+        [
+          {
+            "node": "Write CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CV": {
+      "main": [
+        [
+          {
+            "node": "Read it back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read it back": {
+      "main": [
+        [
+          {
+            "node": "Carry the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carry the draft": {
+      "main": [
+        [
+          {
+            "node": "Blocking findings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Blocking findings?": {
+      "main": [
+        [
+          {
+            "node": "Second draft notes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Settle the CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Second draft notes": {
+      "main": [
+        [
+          {
+            "node": "Write CV again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CV again": {
+      "main": [
+        [
+          {
+            "node": "Read it back again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read it back again": {
+      "main": [
+        [
+          {
+            "node": "Carry the second draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Carry the second draft": {
+      "main": [
+        [
+          {
+            "node": "Settle the CV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settle the CV": {
+      "main": [
+        [
+          {
+            "node": "Write letter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write letter": {
+      "main": [
+        [
+          {
+            "node": "Read the letter back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the letter back": {
+      "main": [
+        [
+          {
+            "node": "Save as draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save as draft": {
+      "main": [
+        [
+          {
+            "node": "Note the outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note the outcome": {
+      "main": [
+        [
+          {
+            "node": "Each shortlisted advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest": {
+      "main": [
+        [
+          {
+            "node": "Telegram digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Etc/UTC"
+  },
+  "meta": {
+    "description": "Weekday mornings: for the top shortlisted adverts, write, read back, answer the findings, read back again, save as draft, send the list."
+  }
+}

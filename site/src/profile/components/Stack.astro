@@ -1,0 +1,257 @@
+---
+/**
+ * The stack, disclosed in two beats, searchable across both.
+ *
+ * Opening every group at once is a wall of panes and gauges. That is the matrix a hiring engineer asks for in
+ * an interview, not the thing they should meet after the name. What ships in
+ * the open is the current production set. The rest waits behind one control,
+ * and a search box above both beats opens the disclosure automatically if the
+ * match is hiding inside it, so "type a tool to check" is always true rather
+ * than true only above the fold.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { fill, ui } from '../data/ui';
+import { techLogo as logo } from '../data/devicons';
+import type { StackGroup } from '../data/types';
+
+export interface Props {
+  groups: StackGroup[];
+}
+const { groups } = Astro.props;
+
+type Item = StackGroup['items'][number];
+
+const isPrimary = (item: Item): boolean => item.lastUsed === 'current' && (item.level ?? 0) >= 4;
+
+/** One current, owned tool from each production kind, then fill from those
+ *  same groups. Tooling and models wait behind the disclosure: they are real
+ *  and they are not what a hiring manager needs in the first glance. */
+const kindOrder: StackGroup['kind'][] = ['language', 'framework', 'data', 'infra'];
+const primary: { item: Item; group: StackGroup }[] = [];
+const take = (cap: number, perGroup: number) => {
+  for (const kind of kindOrder) {
+    const group = groups.find((entry) => entry.kind === kind);
+    if (!group) continue;
+    let taken = 0;
+    for (const item of group.items) {
+      if (primary.length >= cap || taken >= perGroup) break;
+      if (!isPrimary(item) || primary.some((entry) => entry.item.name === item.name)) continue;
+      primary.push({ item, group });
+      taken += 1;
+    }
+  }
+};
+take(4, 1);
+take(6, 2);
+
+const primaryNames = new Set(primary.map((entry) => entry.item.name));
+
+const rest = groups
+  .map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !primaryNames.has(item.name)),
+  }))
+  .filter((group) => group.items.length > 0);
+
+const totalCount = groups.reduce((n, group) => n + group.items.length, 0);
+
+/** Whether a group's own name is just its kind's name, compared case-blind. */
+const sameAsKind = (group: StackGroup): boolean =>
+  ts(group.label, baseLocale).trim().toLowerCase() ===
+  ts(ui.stack.kindLabel[group.kind], baseLocale).trim().toLowerCase();
+---
+
+<div data-stack-root>
+  <div class="mb-6 flex flex-wrap items-center gap-3">
+    <div class="relative flex-1 min-w-[220px] max-w-sm">
+      <Icon
+        name="search"
+        size={16}
+        class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-dim"
+      />
+      <input
+        type="search"
+        data-stack-search
+        autocomplete="off"
+        aria-label={ts(ui.stack.searchLabel, baseLocale)}
+        placeholder={ts(ui.stack.searchPlaceholder, baseLocale)}
+        class="w-full border border-line-bright bg-hull py-3 pl-10 pr-3 text-ink placeholder:text-ink-faint focus:border-amber focus:outline-none"
+      />
+    </div>
+    <span
+      class="readout text-sm text-ink-faint"
+      data-stack-count
+      data-template={ts(ui.stack.searchCount, baseLocale)}
+      data-total={totalCount}
+    >
+      {fill(ts(ui.stack.searchTotal, baseLocale), { total: totalCount })}
+    </span>
+  </div>
+  <p class="mb-6 text-ink-dim" data-stack-empty hidden>
+    <T text={ui.stack.searchEmpty} />
+  </p>
+
+  <ul class="mt-12 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3" data-stack-group>
+    {
+      primary.map(({ item, group }, index) => (
+        <li
+          class="reveal"
+          style={`--reveal-delay: ${index * 60}ms`}
+          data-stack-item={item.name.toLowerCase()}
+        >
+          <div class="flex items-baseline justify-between gap-3">
+            <span class="flex items-center gap-3 text-lead text-ink">
+              {group.kind !== 'other' && logo(item.name) && <span class="size-7 shrink-0 *:size-full" set:html={logo(item.name)} />}
+              {item.name}
+            </span>
+            {item.years !== undefined && (
+              <span class="readout shrink-0 text-ink-dim">{fill(ts(ui.stack.years, baseLocale), { n: item.years })}</span>
+            )}
+          </div>
+          {item.note ? (
+            <T as="p" text={item.note} class="mt-3 text-ink-dim" />
+          ) : (
+            <T as="p" text={ui.stack.kindLabel[group.kind]} class="mt-3 text-ink-dim" />
+          )}
+        </li>
+      ))
+    }
+  </ul>
+
+  {
+    rest.length > 0 && (
+      <details class="group/stack mt-14" data-stack-rest open={primary.length === 0}>
+        <!--
+          It is a button, so it is drawn as one — `.btn`, the same accent
+          outline as every other control on the site. It used to be a
+          full-bleed strip in pane colours with a faint chevron a thousand
+          pixels away from its own label, which is a heading with a decoration
+          on it, not something anyone expects to click.
+
+          `justify-start` because the label leads; the chevron leads the label
+          and turns down when the disclosure is open.
+        -->
+        <summary hidden={primary.length === 0} class="btn cursor-pointer list-none !gap-3 [&::-webkit-details-marker]:hidden">
+          <Icon
+            name="arrow"
+            size={16}
+            class="shrink-0 transition-transform duration-150 group-open/stack:rotate-90"
+          />
+          <T text={ui.stack.more} />
+        </summary>
+
+        <p class="mt-5 text-sm text-ink-faint" hidden={!groups.some((group) => group.items.some((item) => item.level))}>
+          {ts(ui.stack.levelLabel[1], baseLocale)}
+          {' · '}
+          {ts(ui.stack.levelLabel[3], baseLocale)}
+          {' · '}
+          {ts(ui.stack.levelLabel[5], baseLocale)}
+        </p>
+
+        <div class="mt-10 grid gap-x-12 gap-y-16 lg:grid-cols-2">
+          {rest.map((group, index) => (
+            <section
+              class=""
+              style={`--reveal-delay: ${index * 80}ms`}
+              data-stack-group
+            >
+              <header>
+                <T as="h3" text={group.label} class="text-lead font-500 text-ink" />
+                {!sameAsKind(group) && group.kind !== 'other' && <T as="p" text={ui.stack.kindLabel[group.kind]} class="placard mt-1" />}
+              </header>
+
+              <T as="p" text={group.blurb} class="mt-3 text-ink-dim" />
+
+              <ul class="mt-5 space-y-3">
+                {group.items.map((item) => (
+                  <li data-stack-item={item.name.toLowerCase()}>
+                    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <span class="flex items-center gap-2.5 font-500 text-ink">
+                        {group.kind !== 'other' && logo(item.name) && <span class="size-5 shrink-0 *:size-full" set:html={logo(item.name)} />}
+                        {item.name}
+                      </span>
+                      <span class="readout text-sm text-ink-faint">
+                        {[
+                          item.years !== undefined && fill(ts(ui.stack.years, baseLocale), { n: item.years }),
+                          item.lastUsed &&
+                            (item.lastUsed === 'current'
+                              ? ts(ui.stack.current, baseLocale)
+                              : fill(ts(ui.stack.lastUsed, baseLocale), { year: item.lastUsed })),
+                        ]
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </span>
+                    </div>
+
+                    {item.level && <div
+                      class="gauge mt-2"
+                      role="img"
+                      aria-label={fill(ts(ui.stack.gaugeLabel, baseLocale), {
+                        skill: item.name,
+                        level: ts(ui.stack.levelLabel[item.level ?? 0] ?? '', baseLocale),
+                        n: item.level,
+                      })}
+                    >
+                      {[1, 2, 3, 4, 5].map((tick) => (
+                        <span
+                          class="gauge-tick"
+                          data-on={tick <= (item.level ?? 0) ? 'true' : 'false'}
+                          style={`--tick-index: ${tick}`}
+                        />
+                      ))}
+                    </div>}
+
+                    {item.note && (
+                      <T as="p" text={item.note} class="mt-1.5 text-sm text-ink-dim" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </details>
+    )
+  }
+</div>
+
+<script>
+  /* Filters the skill tiles live as you type, across both the open set and
+     the disclosure. A match hiding inside the disclosure opens it; clearing
+     the box leaves it exactly as the reader left it. */
+  for (const root of document.querySelectorAll<HTMLElement>('[data-stack-root]')) {
+    const input = root.querySelector<HTMLInputElement>('[data-stack-search]');
+    const count = root.querySelector<HTMLElement>('[data-stack-count]');
+    const empty = root.querySelector<HTMLElement>('[data-stack-empty]');
+    const rest = root.querySelector<HTMLDetailsElement>('[data-stack-rest]');
+    const items = [...root.querySelectorAll<HTMLElement>('[data-stack-item]')];
+    const groups = [...root.querySelectorAll<HTMLElement>('[data-stack-group]')];
+    if (!input || !count) continue;
+
+    const total = Number(count.dataset.total ?? items.length);
+    const template = count.dataset.template ?? '{n} of {total} shown';
+    const resting = count.textContent;
+
+    input.addEventListener('input', () => {
+      const query = input.value.trim().toLowerCase();
+      let shown = 0;
+      for (const item of items) {
+        const match = !query || (item.dataset.stackItem ?? '').includes(query);
+        item.hidden = !match;
+        if (match) shown += 1;
+      }
+      for (const group of groups) {
+        const hasVisible = [...group.querySelectorAll<HTMLElement>('[data-stack-item]')].some(
+          (item) => !item.hidden,
+        );
+        group.hidden = !hasVisible;
+      }
+      if (rest && query) rest.open = rest.open || [...rest.querySelectorAll<HTMLElement>('[data-stack-item]')].some((item) => !item.hidden);
+      count.textContent = query ? template.replace('{n}', String(shown)).replace('{total}', String(total)) : resting;
+      if (empty) empty.hidden = shown > 0;
+    });
+  }
+</script>

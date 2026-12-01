@@ -1,0 +1,287 @@
+---
+/**
+ * Privacy notice.
+ *
+ * Built from what this build has switched on, so that it does not describe a
+ * database, a mailbox or a page counter the owner never set up. The legal
+ * grounds and the supervisory authority depend on where the owner is, so they
+ * come from `privacy` in `instance/settings.json` and are never guessed.
+ *
+ * Everything stated below is a claim about how the code behaves. If the storage,
+ * the mail transport or the log contents change, change this too. The page is
+ * prerendered: after changing an environment variable, build again.
+ */
+import { CRON_SECRET } from 'astro:env/server';
+import settings from '@instance/settings.json' with { type: 'json' };
+import Base from '@profile/layouts/Base.astro';
+import Header from '@profile/components/Header.astro';
+import Footer from '@profile/components/Footer.astro';
+import { isConfigured } from '../lib/auth';
+import { getSiteContent } from '../lib/content';
+import { upstream } from '../lib/llm';
+import { mailConfigured } from '../lib/mail';
+import { mongoConfigured } from '../lib/mongo';
+
+export const prerender = true;
+
+/* The record, not the bundled fallback: a wrong contact address here is someone
+   mailing nowhere. getSiteContent already falls back to defaultContent when the
+   database is unreachable. */
+const { profile } = await getSiteContent();
+
+const options = settings as {
+  accessLinks?: boolean;
+  pageViews?: boolean;
+  privacy?: { legalBasis?: string; authority?: string };
+};
+const vercel = Boolean(process.env.VERCEL);
+const dashboard = isConfigured();
+const links = Boolean(options.accessLinks) || dashboard;
+const database = mongoConfigured();
+/* A serverless host keeps no files, so with no database nothing is stored there. */
+const stores = database || !vercel;
+const mail = mailConfigured();
+const backups = mail && vercel && Boolean(CRON_SECRET);
+const model = upstream();
+const pageViews = Boolean(options.pageViews);
+const analytics = Boolean(import.meta.env.PUBLIC_GA_MEASUREMENT_ID);
+
+type Item = string | [string, string];
+interface Section {
+  id: string;
+  title: string;
+  text?: (string | false)[];
+  list?: (Item | false)[];
+  after?: (string | false)[];
+  cookies?: (string[] | false)[];
+  /** Words that lead into the contact address. */
+  contact?: string;
+}
+
+const cookies = [
+  links && [
+    '__Host-pf_grant',
+    'Set when you open an access link, so the record stays open while you read it and the link itself stops travelling in the address bar. Holds a signed reference to the link and nothing else.',
+    '12 hours, or until the link expires',
+  ],
+  dashboard && ['__Host-pf_session', 'My own dashboard login. Never set for anyone else.', '8 hours'],
+  analytics && ['_ga', 'Set by Google Analytics once you allow it, to tell one visit from the next. Holds a random number.', '2 years, unless you clear it'],
+  analytics && ['_ga_*', 'The same, keeping the session state that groups page views into one visit.', '2 years, unless you clear it'],
+];
+
+const all: (Section | false)[] = [
+  {
+    id: 'controller',
+    title: 'Who is responsible',
+    text: [
+      `${[profile.name, profile.locationRegion].filter(Boolean).join(', ')}. This is a personal site about my work. No data collected through it is sold.`,
+    ],
+    contact: 'For anything in this notice, including a request to see or delete what is held about you, write to',
+  },
+  {
+    id: 'public',
+    title: 'Visiting the public site',
+    text: [
+      analytics
+        ? 'Until you choose, the public pages set no cookies and opening one makes no request to another company. Google Analytics loads only if you allow it.'
+        : 'The public pages set no cookies. Fonts and scripts are served from this domain, so opening a page makes no request to another company.',
+      'If you switch between light and dark, that choice is kept in your own browser.',
+      `${vercel ? 'Vercel hosts this site and' : 'The company hosting this site'} records ordinary server request data, including your IP address, to serve pages and defend against abuse.`,
+      pageViews &&
+        'Vercel also counts page views for me: the page, the site that linked to it where your browser says, the kind of device and a rough location. It sets no cookie, and what I see are counts.',
+      stores &&
+        'Where a page offers a file to download, the link passes through this site so that the download is counted once. To avoid counting you twice in a day, a scrambled value made from the date, your IP address, your browser and the file is held for up to two days and then deleted. What stays is a number for each file.',
+      stores &&
+        'Where a page, such as a blog post, shows how often it has been viewed, the view is counted with the same kind of scrambled value, held for the same two days. The totals are numbers only.',
+    ],
+  },
+  links && {
+    id: 'links',
+    title: 'Detailed-record links',
+    text: [
+      'The full record is released only through a private link. It holds complete contact details and whichever sections the link is granted. Issuing one stores:',
+    ],
+    list: [
+      'A label and organisation name, so the link can be told apart from others and revoked.',
+      'The recipient email address, where the link is set to check who opens it.',
+      'The sections released, any expiry date and any view limit.',
+      'A hash of the link, never the link itself. A copy of the stored data yields no working link.',
+    ],
+    after: ['None of this is used to contact you for any purpose other than the one the link was issued for.'],
+  },
+  {
+    id: 'cookies',
+    title: 'Cookies',
+    text: [
+      links || dashboard
+        ? 'Session cookies are needed for a private page to stay open, so there is no consent banner for them. They are not used for analytics or advertising.'
+        : !analytics && 'This site sets no cookies.',
+      analytics && 'The analytics cookies are set only after you accept the banner, and declining is one click.',
+    ],
+    cookies,
+  },
+  dashboard && {
+    id: 'adverts',
+    title: 'Job adverts and applications',
+    text: [
+      'If you post a job or contact me about one, I may keep a copy of the advert, including any name and contact details in it, with my own notes.',
+      'I use AI tools to read adverts and draft documents, so the text of an advert may be processed by the company that provides them.',
+    ],
+  },
+  links && {
+    id: 'log',
+    title: 'Access log',
+    text: [
+      'When an access link is opened, or an attempt fails, one line is recorded: the time, which link it was, whether it was granted, a short description of the browser such as Chrome on Windows, and the country reported by the host.',
+      'No IP addresses are stored. Where one is needed to slow down repeated guessing, it is scrambled first. The log keeps the most recent 300 entries.',
+    ],
+  },
+  mail && (links || backups) && {
+    id: 'email',
+    title: 'Email',
+    text: [
+      links &&
+        'Where a link is set to check its recipient, a one-time code is emailed to the address the link was issued to. The address you type is only compared against that one. Codes expire after 15 minutes, work once, and are stored only as a hash.',
+      links && 'I receive a short notice when a link is opened, so that an unexpected opening can be revoked.',
+      backups && 'A weekly copy of the stored data, including link records and the access log, is emailed to me.',
+      'Email is sent through Gmail, so Google processes it.',
+    ],
+  },
+  {
+    id: 'processors',
+    title: 'Who else is involved',
+    list: [
+      vercel
+        ? ['Vercel', `Hosting and delivery of the site${pageViews ? ', and the page view counts' : ''}.`]
+        : ['The hosting company', 'Hosting and delivery of the site.'],
+      database && ['MongoDB (database)', `Stores the record${links ? ', the issued links and the access log' : ''}.`],
+      mail && (links || backups) && ['Google (Gmail)', 'Sends email.'],
+      model !== null && [model.kind === 'gemini' ? 'Google (Gemini)' : 'A model service', 'Helps read job adverts and draft documents.'],
+      analytics && ['Google (Analytics)', 'Counts visits to public pages, for visitors who allow it.'],
+    ],
+    after: ['Some of these may handle data outside your country, under the safeguards in their own terms.'],
+  },
+  {
+    id: 'retention',
+    title: 'How long anything is kept',
+    list: [
+      links && ['Issued links', 'Until I revoke or delete them. A link with an expiry date stops working then and is removed 30 days later.'],
+      links && ['Access log', 'The most recent 300 entries.'],
+      links && mail && ['Verification codes', '15 minutes, or one use.'],
+      stores && ['Download and view counts', 'One number per file or page, kept while the site runs. The value that stops a repeat being counted is deleted within about two days.'],
+      pageViews && ['Page view counts', 'Held by Vercel as totals, for as long as the hosting plan keeps them.'],
+      analytics && ['Analytics', 'The cookies last up to two years unless you clear them. Google keeps the usage data for the period set on the property.'],
+      dashboard && ['Adverts and applications', 'Until I delete them.'],
+      backups && ['Emailed backups', 'In my mailbox until I delete them.'],
+    ],
+  },
+  {
+    id: 'rights',
+    title: 'Your rights',
+    text: [
+      options.privacy?.legalBasis ?? false,
+      'Data protection law where you or I live may give you the right to see what is held about you, have it corrected or erased, restrict or object to its use, or receive a copy.',
+      links && 'Deleting an issued link removes the details stored with it. Lines already in the access log keep its label until they drop off.',
+      options.privacy?.authority
+        ? `You can also complain to ${options.privacy.authority}.`
+        : 'You can also complain to your data protection authority.',
+    ],
+    contact: 'To use any of these, write to',
+  },
+];
+
+const kept = <T,>(values: (T | false)[] = []) => values.filter((value): value is T => Boolean(value));
+const sections = kept(all).filter((s) => s.contact || kept(s.text).length || kept(s.list).length || kept(s.cookies).length);
+---
+
+<Base title="Privacy notice" description={`How ${profile.name} handles personal data on this site.`}>
+  <Header name={profile.name} />
+
+  <main id="main" class="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
+    <span class="placard text-amber">Data protection</span>
+    <h1 class="display-lg mt-3 text-ink">Privacy notice</h1>
+    <p class="mt-4 leading-relaxed text-ink-dim">What happens to personal data on this site, yours and mine.</p>
+
+    <nav aria-label="On this page" class="mt-10 border border-line bg-void/60 p-5">
+      <p class="placard">On this page</p>
+      <ol class="mt-3 grid gap-1 sm:grid-cols-2">
+        {
+          sections.map((s, i) => (
+            <li>
+              <a
+                href={`#${s.id}`}
+                class="inline-block py-1 font-mono text-[0.72rem] uppercase tracking-[0.1em] text-ink-dim transition-colors hover:text-amber"
+              >
+                <span class="mr-2 text-ink-faint">{String(i + 1).padStart(2, '0')}</span>
+                {s.title}
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    <div class="mt-14 space-y-12">
+      {
+        sections.map((s, i) => (
+          <section id={s.id} aria-labelledby={`h-${s.id}`}>
+            <h2 id={`h-${s.id}`} class="font-display text-2xl font-600 uppercase tracking-tight text-ink">
+              <span class="mr-3 text-ink-faint">{String(i + 1).padStart(2, '0')}</span>
+              {s.title}
+            </h2>
+            {kept(s.text).map((paragraph) => <p class="mt-4 leading-relaxed text-ink-dim">{paragraph}</p>)}
+            {kept(s.list).length > 0 && (
+              <ul class="mt-4 space-y-2 text-ink-dim">
+                {kept(s.list).map((item) => (
+                  <li class="flex gap-3 leading-relaxed">
+                    <span class="mt-2 size-1 shrink-0 bg-amber" aria-hidden="true" />
+                    {Array.isArray(item) ? (
+                      <span>
+                        <strong class="text-ink">{item[0]}</strong>: {item[1]}
+                      </span>
+                    ) : (
+                      item
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {kept(s.cookies).length > 0 && (
+              <div class="mt-6 overflow-x-auto border border-line">
+                <table class="w-full min-w-[34rem] border-collapse text-left text-sm">
+                  <thead>
+                    <tr class="bg-hull-2">
+                      {['Cookie', 'Purpose', 'Lifetime'].map((head) => <th class="placard px-4 py-3 text-[0.56rem]">{head}</th>)}
+                    </tr>
+                  </thead>
+                  <tbody class="text-ink-dim">
+                    {kept(s.cookies).map(([name, purpose, lifetime]) => (
+                      <tr class="border-t border-line">
+                        <td class="readout px-4 py-3 text-xs text-ink">{name}</td>
+                        <td class="px-4 py-3 leading-relaxed">{purpose}</td>
+                        <td class="px-4 py-3">{lifetime}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {kept(s.after).map((paragraph) => <p class="mt-4 leading-relaxed text-ink-dim">{paragraph}</p>)}
+            {s.contact && (
+              <p class="mt-4 leading-relaxed text-ink-dim">
+                {s.contact}{' '}
+                <a href={`mailto:${profile.email}`} class="text-amber underline underline-offset-4">{profile.email}</a>.
+              </p>
+            )}
+          </section>
+        ))
+      }
+    </div>
+
+    <p class="mt-16 border-t border-line pt-8 text-sm leading-relaxed text-ink-faint">
+      This notice describes the site as it is built. If what the site does changes, this page changes with it.
+    </p>
+  </main>
+
+  <Footer profile={profile} />
+</Base>

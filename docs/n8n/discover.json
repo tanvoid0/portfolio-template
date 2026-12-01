@@ -1,0 +1,568 @@
+{
+  "name": "Portfolio: Discover",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 2 * * *"
+            }
+          ]
+        }
+      },
+      "id": "07e51807-cb54-4c1d-8227-6930c91ea7df",
+      "name": "Nightly 02:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cbc75c93-81ae-4367-b431-01b8ed6cfd0c",
+              "name": "base",
+              "value": "http://127.0.0.1:4333",
+              "type": "string"
+            },
+            {
+              "id": "48d299d6-01b6-437e-9b7b-9a4fcd5d3c1c",
+              "name": "boards",
+              "value": "[{\"provider\": \"greenhouse\", \"token\": \"globex\"}, {\"provider\": \"greenhouse\", \"token\": \"initech\"}, {\"provider\": \"lever\", \"token\": \"hooli\"}]",
+              "type": "string"
+            },
+            {
+              "id": "0a5f76dd-8934-49c0-a96a-e11421caf0d7",
+              "name": "match",
+              "value": "events, coordinator",
+              "type": "string"
+            },
+            {
+              "id": "c9cf8ca1-bd6c-4186-b044-7d848712ece6",
+              "name": "limit",
+              "value": "10",
+              "type": "string"
+            },
+            {
+              "id": "daa9acd4-4827-4767-b4ad-174545ec8570",
+              "name": "chatId",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "fc4dbf52-383c-4dc9-82d8-c897308081f6",
+              "name": "pauseSeconds",
+              "value": "30",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "98e83a6b-ed21-4019-940b-a20b6436e82f",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        0
+      ],
+      "notes": "Edit here, nowhere else. base is your local site; point it at the production URL to use the deployed one.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/overview",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "93fe0cba-d1ff-4c3d-a080-04465916fbbf",
+      "name": "Is it up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Assessor"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The first node of every workflow: refuse to run against a server that is\n// not there, or against the dev JSON file when the production record was meant.\nconst r = $input.first().json;\nif (!r || r.ok !== true) throw new Error('Portfolio is not answering at ' + $('Settings').first().json.base + '. Start pnpm dev first.');\nconst store = JSON.stringify(r).toLowerCase();\nif (!store.includes('mongo')) throw new Error('The dev server is on the JSON file store, not MongoDB. Set DATABASE_URI before running this.');\nreturn [{ json: { checked: true } }];\n"
+      },
+      "id": "7fc507bf-2f37-437f-a18a-87c6aed54db6",
+      "name": "Guard",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $('Settings').first().json;\nreturn JSON.parse(s.boards).map((board) => ({ json: { ...board, match: s.match, limit: Number(s.limit) } }));\n"
+      },
+      "id": "061f8994-22e2-4091-86c7-8767ea69e026",
+      "name": "One item per board",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ board: $json.token, provider: $json.provider, match: $json.match, limit: $json.limit }) }}"
+      },
+      "id": "fa8b2b7c-cae0-4f9a-ad7c-5d9ceae9def7",
+      "name": "Import board",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Sourcer"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "Idempotent: the inbox de-duplicates on the advert address, so a re-sweep is free.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const boards = $('One item per board').all();\nconst lines = $input.all().map((item, i) => {\n  const r = item.json; const b = boards[i].json;\n  if (r.ok) return `${b.provider}/${b.token}: ${r.imported} taken, ${r.elsewhere ?? 0} elsewhere`;\n  return `${b.provider}/${b.token}: ${r.error ?? 'no reply'}`;\n});\nreturn [{ json: { importLines: lines } }];\n"
+      },
+      "id": "f0836970-6b79-4ffa-8eae-1d9727c668c0",
+      "name": "Import summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "379e153b-b098-4a74-8ff3-adf17ab66cb6",
+      "name": "List inbox",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Assessor"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = ($input.first().json.jobs ?? []).filter((j) => !j.fit);\nreturn rows.map((j) => ({ json: { id: j.id, company: j.company, title: j.title } }));\n"
+      },
+      "id": "dfa7eca9-8f4e-4f8b-a301-01bb1326d7d3",
+      "name": "Rows not yet assessed",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "9d543466-06ee-498f-a7d8-f2f8828e058e",
+      "name": "Each advert",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        2160,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "id",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        }
+      },
+      "id": "47562ac4-8fef-42f1-8330-8906ef97d14d",
+      "name": "Read the advert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2400,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Assessor"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.base }}/api/admin/jobs",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 130000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id: $json.job.id, jobAd: $json.job.description, company: $json.job.company, role: $json.job.title }) }}"
+      },
+      "id": "2d789a3e-1749-49e6-99dd-192636ab7cee",
+      "name": "Assess fit",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "",
+          "name": "Portfolio Assessor"
+        }
+      },
+      "onError": "continueRegularOutput",
+      "notes": "One model call. The verdict is filed on the row; the next read is cached.",
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// The loop's done output carries what came back to it, so the digest reads\n// $input.all() rather than a node inside the loop, whose .all() is the last\n// iteration only. The advert rides along for the digest to name it.\nconst job = $('Read the advert').first().json.job;\nreturn [{ json: { ...$input.first().json, row: { id: job.id, company: job.company, title: job.title } } }];\n"
+      },
+      "id": "eb4e3853-dcdb-4667-a2a8-2d0c70ba05d6",
+      "name": "Attach the row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "amount": "={{ Number($('Settings').first().json.pauseSeconds) }}",
+        "unit": "seconds"
+      },
+      "id": "77e576bc-b583-4243-8aac-33e0066335f3",
+      "name": "Breathe",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        3120,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Titles and names come from adverts, and Telegram reads this message as HTML.\nconst esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst s = $('Settings').first().json;\nconst imports = $('Import summary').first().json.importLines;\nconst rows = $('Rows not yet assessed').all().map((i) => i.json);\nconst fits = $input.all().map((i) => i.json);\nconst parked = []; const reach = [];\nfits.forEach((r) => {\n  const row = r.row; if (!row || !r.ok) return;\n  const f = r.fit; const c = f.constraints ?? {};\n  const blockers = ['authorisation', 'location', 'open'].filter((k) => c[k]?.verdict === 'no');\n  const line = esc(`${row.company}: ${row.title} (${f.score}, ${f.level})`);\n  if (blockers.length) parked.push(`${line} parked: ${blockers.join(', ')}`);\n  else reach.push({ line, score: f.score, id: row.id });\n});\nreach.sort((a, b) => b.score - a.score);\nconst link = (id) => `${s.base}/dashboard/jobs/${encodeURIComponent(id)}`;\nconst text = [\n  `<b>Discover</b> ${new Date().toISOString().slice(0, 10)}`,\n  ...imports.map(esc),\n  `Assessed ${fits.filter((r) => r.ok).length} of ${rows.length}.`,\n  reach.length ? `<b>Reachable, best first</b>` : 'Nothing reachable was new.',\n  ...reach.slice(0, 5).map((r) => `${r.line}\\n${link(r.id)}`),\n  parked.length ? `<b>Parked</b>\\n${parked.slice(0, 5).join('\\n')}` : '',\n].filter(Boolean).join('\\n');\nreturn [{ json: { text } }];\n"
+      },
+      "id": "96af982b-bc86-4322-9407-9a2e00fd9a88",
+      "name": "Digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Settings').first().json.chatId }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "id": "fa898d29-45f5-490e-a27d-01503fcad875",
+      "name": "Telegram digest",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3600,
+        0
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Telegram bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Nightly 02:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Is it up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it up": {
+      "main": [
+        [
+          {
+            "node": "Guard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guard": {
+      "main": [
+        [
+          {
+            "node": "One item per board",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per board": {
+      "main": [
+        [
+          {
+            "node": "Import board",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import board": {
+      "main": [
+        [
+          {
+            "node": "Import summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Import summary": {
+      "main": [
+        [
+          {
+            "node": "List inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List inbox": {
+      "main": [
+        [
+          {
+            "node": "Rows not yet assessed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rows not yet assessed": {
+      "main": [
+        [
+          {
+            "node": "Each advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Each advert": {
+      "main": [
+        [
+          {
+            "node": "Digest",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read the advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the advert": {
+      "main": [
+        [
+          {
+            "node": "Assess fit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assess fit": {
+      "main": [
+        [
+          {
+            "node": "Attach the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach the row": {
+      "main": [
+        [
+          {
+            "node": "Breathe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Breathe": {
+      "main": [
+        [
+          {
+            "node": "Each advert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest": {
+      "main": [
+        [
+          {
+            "node": "Telegram digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Etc/UTC"
+  },
+  "meta": {
+    "description": "Nightly: import the watched boards, assess every unassessed row one model call at a time, send a digest."
+  }
+}

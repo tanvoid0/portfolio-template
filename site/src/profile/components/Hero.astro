@@ -1,0 +1,113 @@
+---
+/**
+ * The hero: the name, set as large as the screen allows, and nothing else that
+ * competes with it.
+ *
+ * The name is split across two lines that step across the page, the first
+ * against the left margin and the second against the right. Underneath, on one
+ * baseline, the record's headline says plainly what they do, and the one
+ * action opens the featured case. Availability, notice and work authorisation sit in the
+ * section straight after, where they can be read at a proper size instead of
+ * crowding the name.
+ *
+ * Every word comes from the record: the name, the headline and the featured
+ * project are all read from `content`.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import { ui } from '../data/ui';
+import type { SiteContent } from '../data/types';
+
+export interface Props {
+  content: SiteContent;
+}
+
+const { content } = Astro.props;
+const { profile, projects } = content;
+// The record's first project is the featured case; reorder it from the dashboard.
+const featured = projects.find((project) => project.status === 'live');
+
+/* First word on the first line, the rest on the second. A one-word name sets
+   on one line, which is still a name. */
+const [first, ...others] = profile.name.trim().split(/\s+/);
+const lines = [first, others.join(' ')].filter(Boolean);
+
+/* The four facts a recruiter screens on, in the first screen. */
+const facts = [
+  { label: ui.contact.based, value: profile.locationRegion, icon: 'location' as const },
+  { label: ui.contact.notice, value: profile.noticePeriod, icon: 'clock' as const },
+  { label: ui.contact.workAuth, value: profile.workAuth, icon: 'key' as const },
+  { label: ui.hero.lookingFor, value: profile.availability, icon: 'search' as const },
+].filter((fact) => fact.value);
+---
+
+<section
+  id="overview"
+  aria-labelledby="overview-heading"
+  class="relative scroll-mt-20"
+>
+  <div
+    class="mx-auto flex max-w-[1200px] flex-col px-5 pt-[calc(4rem+4svh)] pb-10 sm:px-8 sm:pb-12 lg:min-h-[80svh] lg:pt-[calc(4rem+5svh)]"
+  >
+    <h1 id="overview-heading" class="hero-name text-ink" style={`--hero-chars: ${Math.max(...lines.map((line) => line.length ?? 1), 4)}`}>
+      {
+        lines.map((line, index) => (
+          <span class:list={['rise-line', index > 0 && 'sm:text-right']} style={`--rise-delay: ${index * 110}ms`}>
+            <span>{line}</span>
+          </span>
+        ))
+      }
+    </h1>
+
+    <div
+      class="rise-after mt-8 flex flex-col gap-6 sm:mt-10 sm:flex-row sm:items-end sm:justify-between sm:gap-10"
+      style="--rise-delay: 520ms"
+    >
+      <T as="p" text={profile.headline} class="max-w-[46ch] text-lead text-ink" />
+      {
+        featured && (
+          <a href={`/projects/${featured.slug}`} class="btn btn-primary shrink-0 !px-6 !py-4">
+            <T text={ui.hero.recordCta} />
+            <Icon name="arrow" size={16} />
+          </a>
+        )
+      }
+    </div>
+
+    {
+      facts.length > 0 && (
+        <dl
+          class="rise-after mt-10 grid gap-x-8 gap-y-5 border-t border-ink/15 pt-6 sm:grid-cols-2 lg:grid-cols-4"
+          style="--rise-delay: 640ms"
+        >
+          {facts.map((fact) => (
+            <div>
+              <dt class="flex items-center gap-2 text-ink-faint">
+                <Icon name={fact.icon} size={16} class="shrink-0" />
+                <T text={fact.label} />
+              </dt>
+              <T as="dd" text={fact.value} class="mt-1 text-ink" />
+            </div>
+          ))}
+        </dl>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  /* Sized so the longer of the two lines runs most of the measure: the name is
+     the picture on this screen. Tight leading lets the lines lock together. */
+  .hero-name {
+    font-size: min(26vw, calc(88vw / var(--hero-chars) / var(--hero-glyph, 0.5)));
+    font-weight: 500;
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+  }
+
+  @media (min-width: 640px) {
+    .hero-name {
+      font-size: min(clamp(6rem, 17vw, 13.5rem), calc(min(88vw, 1136px) / var(--hero-chars) / var(--hero-glyph, 0.5)));
+    }
+  }
+</style>

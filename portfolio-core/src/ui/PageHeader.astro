@@ -1,0 +1,28 @@
+---
+/**
+ * The heading every dashboard screen opens with: the title, a lede in the
+ * default slot (so it can carry markup), and the page's own buttons in the
+ * `actions` slot, pushed to the right.
+ */
+interface Props {
+  title: string;
+  /** A lede that needs more room than a screenful of prose usually does. */
+  wide?: boolean;
+}
+
+const { title, wide = false } = Astro.props;
+---
+
+<div class:list={['mb-6', Astro.slots.has('actions') && 'flex flex-wrap items-start justify-between gap-4']}>
+  <div>
+    <h1 class="font-display text-2xl font-600 uppercase tracking-tight text-ink">{title}</h1>
+    {
+      Astro.slots.has('default') && (
+        <p class:list={['mt-1 text-sm leading-relaxed text-ink-dim', wide ? 'max-w-3xl' : 'max-w-2xl']}>
+          <slot />
+        </p>
+      )
+    }
+  </div>
+  <slot name="actions" />
+</div>

@@ -1,0 +1,77 @@
+---
+/**
+ * The browsable list of everything shipped: the shared filter bar and the cards.
+ *
+ * Every card is rendered unfiltered into the HTML; the filter engine (in
+ * `FilterControls`) only ever hides, reorders and counts what a reader asked
+ * for, so a reader with no JavaScript, and a crawler, get the whole list.
+ *
+ * The platform facet is read from each project's release files, the same source
+ * the Downloads shelf uses, so "Windows" means one thing on both pages. The
+ * frameworks facet is the language/framework names the skill matrix knows.
+ *
+ * The first project leads, full width, because that is the case the homepage already argued for. The rest follow in published order.
+ */
+import FilterControls from './FilterControls.astro';
+import ProjectCard from './ProjectCard.astro';
+import T from '@core/components/T.astro';
+import { fetchRepoStatsMap } from '@lib/github';
+import { releaseHistories } from '../data/apps';
+import { facetsOf, facetOptions, facetAttrs, frameworkMatcher } from '../data/facets';
+import { ui } from '../data/ui';
+import type { Project, StackGroup } from '../data/types';
+
+export interface Props {
+  projects: Project[];
+  stackGroups: StackGroup[];
+}
+const { projects, stackGroups } = Astro.props;
+
+const repoStats = await fetchRepoStatsMap(projects.map((project) => project.repoUrl));
+const releases = await releaseHistories(projects);
+const match = frameworkMatcher(stackGroups);
+
+const cards = projects.map((project, index) => {
+  const stats = repoStats.get(project.repoUrl);
+  return {
+    project,
+    stats,
+    index,
+    facets: facetsOf(project, {
+      assets: releases.get(project.slug)?.latest.assets,
+      match,
+      date: stats?.pushedAt,
+      stars: stats?.stars,
+    }),
+  };
+});
+const options = facetOptions(cards.map((card) => card.facets));
+---
+
+{
+  projects.length === 0 ? (
+    <T as="p" text={ui.projects.empty} class="text-ink-dim" />
+  ) : (
+    <div data-filter-root>
+      <FilterControls
+        platforms={options.platforms}
+        frameworks={options.frameworks}
+        total={cards.length}
+        recent="recentProjects"
+        hasStars={options.hasStars}
+      />
+
+      <div class="flex flex-col gap-y-24 sm:gap-y-32" data-filter-items>
+        {cards.map(({ project, stats, facets, index }) => (
+          <div {...facetAttrs(facets, index)} class="flex">
+            <ProjectCard project={project} stats={stats} index={index} featured={index === 0} />
+          </div>
+        ))}
+      </div>
+
+      <p class="mt-8 hidden text-ink-dim" data-filter-empty>
+        <T text={ui.filters.noMatch} as="fragment" />
+      </p>
+    </div>
+  )
+}

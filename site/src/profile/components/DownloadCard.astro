@@ -1,0 +1,82 @@
+---
+/**
+ * One program on the shelf: its face and sentence, the platforms it ships for,
+ * and the full release panel under it. The card carries the `data-*` the filter
+ * bar reads, and keeps its slug as an `id` so the homepage's Download button
+ * still lands on it.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import Tech from './Tech.astro';
+import ReleasePanel from './ReleasePanel.astro';
+import { assetsFor } from '../data/showcase';
+import { platformGlyphsOf, facetAttrs, type Facets } from '../data/facets';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import type { ReleaseHistory } from '@lib/github';
+import type { Project } from '../data/types';
+
+export interface Props {
+  project: Project;
+  history: ReleaseHistory;
+  facets: Facets;
+  index: number;
+  /** The project's detail page. A grouped app has none of its own, so this is its parent's. */
+  href: string;
+}
+const { project, history, facets, index, href } = Astro.props;
+const en = (value: unknown) => ts(value as never, baseLocale);
+const { icon } = assetsFor(project);
+const glyphs = platformGlyphsOf(history.latest.assets);
+const chips = project.stack.slice(0, 6);
+---
+
+<article
+  {...facetAttrs(facets, index)}
+  id={project.slug}
+  class="flex min-w-0 scroll-mt-24 flex-col border border-line bg-hull"
+>
+  <div class="p-6 sm:p-8">
+    {/* A grid so that on a phone the tagline gets the full card width, not the gap between icon and glyphs. */}
+    <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-4">
+      {
+        icon ? (
+          <img src={icon} alt="" aria-hidden="true" width="40" height="40" loading="lazy" class="h-10 w-10 sm:row-span-2" />
+        ) : (
+          <span class="grid h-10 w-10 place-items-center bg-hull-2 text-ink-faint sm:row-span-2">
+            <Icon name="download" size={20} />
+          </span>
+        )
+      }
+      <h2 class="display-sm min-w-0 break-words text-ink">
+        <a href={href} class="hover:text-amber">{project.name}</a>
+      </h2>
+      {
+        glyphs.length > 0 && (
+          <span class="flex items-center gap-1.5 pt-1.5 text-ink-faint">
+            {glyphs.map(({ svg }) => (
+              <span class="size-4 shrink-0 *:size-full" set:html={svg} />
+            ))}
+          </span>
+        )
+      }
+      {en(project.tagline).trim() && (
+        <T as="p" text={project.tagline} class="col-span-3 mt-3 break-words text-ink-dim sm:col-span-1 sm:col-start-2 sm:mt-1.5" />
+      )}
+    </div>
+
+    {
+      chips.length > 0 && (
+        <ul class="mt-5 flex flex-wrap gap-1.5">
+          {chips.map((tech) => (
+            <li>
+              <Tech name={tech} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+
+  <ReleasePanel project={project} history={history} />
+</article>

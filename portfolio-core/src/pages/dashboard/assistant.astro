@@ -1,0 +1,262 @@
+---
+import { SPELLING } from '../../lib/region';
+/**
+ * The assistant.
+ *
+ * Ask about anything stored here and it goes and reads it; ask for a change
+ * and it prepares one, which is only performed once it has been seen and
+ * approved. Every approval goes through the ordinary admin route, so the
+ * assistant never holds a write path of its own.
+ *
+ * ## Why this screen is one frame rather than a page of sections
+ *
+ * It used to be a heading, a paragraph, a disclosure and a browsers panel
+ * stacked above a transcript fixed at 78vh, which meant the page scrolled
+ * while the transcript scrolled inside it, and the composer sat below the fold
+ * on a laptop. Everything that is not the conversation now lives behind the
+ * header's own controls, and the frame is sized to the viewport, so the only
+ * thing that scrolls is the thing with the words in it.
+ *
+ * The header is the Page Relay panel's, deliberately: a title, a state pill
+ * saying whether a browser is reachable, and icon buttons for new, history and
+ * settings. The two surfaces do the same job against the same route, and a
+ * reader moving between them should not have to learn the screen twice.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import { badge } from '@core/ui/badge';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Assistant" active="assistant">
+  <!--
+    One sprite, defined once and referenced with <use>, so a tool row built in
+    a script draws the same icons as the buttons above it. Inline rather than
+    fetched: these are line drawings measured in bytes, and the rows appear
+    while an answer is streaming.
+
+    The names are `describeTool`'s `icon` in `lib/chat.ts` with an `a-` in
+    front. The extension's `panel.html` carries the same set under `i-`.
+  -->
+  <svg class="hidden" aria-hidden="true" focusable="false">
+    <symbol id="a-read" viewBox="0 0 16 16">
+      <path d="M3.5 1.5h6l3 3v10h-9zM9.5 1.5v3h3M5.5 7.5h5M5.5 10h5" />
+    </symbol>
+    <symbol id="a-net" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="6.25" /><path d="M1.75 8h12.5M8 1.75c3.5 3.6 3.5 8.9 0 12.5-3.5-3.6-3.5-8.9 0-12.5z" />
+    </symbol>
+    <symbol id="a-browser" viewBox="0 0 16 16">
+      <rect x="1.75" y="2.5" width="12.5" height="11" rx="1" /><path d="M1.75 5.75h12.5M4 4.1h.01M6 4.1h.01" />
+    </symbol>
+    <symbol id="a-save" viewBox="0 0 16 16">
+      <path d="M8 1.5v9M4.5 7 8 10.5 11.5 7M2.5 12.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" />
+    </symbol>
+    <symbol id="a-camera" viewBox="0 0 16 16">
+      <path d="M1.75 5.25h2.5l1-1.75h5.5l1 1.75h2.5v8.25h-12.5z" /><circle cx="8" cy="9" r="2.5" />
+    </symbol>
+    <symbol id="a-scroll" viewBox="0 0 16 16"><path d="M8 2v9M4.5 7.5 8 11l3.5-3.5M3 14h10" /></symbol>
+    <symbol id="a-gauge" viewBox="0 0 16 16"><path d="M2 12a6 6 0 1 1 12 0" /><path d="m8 12 3-3.5" /></symbol>
+    <symbol id="a-spark" viewBox="0 0 16 16"><path d="M8.75 1.5 4 9h3.5l-.25 5.5L12 7H8.5z" /></symbol>
+    <symbol id="a-edit" viewBox="0 0 16 16">
+      <path d="M11 1.75 14.25 5 5.5 13.75 2 14.5l.75-3.5zM9.75 3l3.25 3.25" />
+    </symbol>
+    <symbol id="a-trash" viewBox="0 0 16 16">
+      <path d="M2.5 4h11M6 4V2.25h4V4M4 4l.75 10.25h6.5L12 4M6.5 6.75v5M9.5 6.75v5" />
+    </symbol>
+    <symbol id="a-job" viewBox="0 0 16 16">
+      <rect x="1.75" y="4.75" width="12.5" height="9" rx="1" />
+      <path d="M5.5 4.75V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.75M1.75 8.5h12.5" />
+    </symbol>
+    <symbol id="a-act" viewBox="0 0 16 16"><path d="m3.5 2 3 11 2-4.5 4.5-2z" /></symbol>
+    <symbol id="a-ask" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="6.25" /><path d="M6.25 6.2a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.65.6-.65 1.1M8 11.4h.01" />
+    </symbol>
+    <symbol id="a-new" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" /><path d="M8 4.5v7M4.5 8h7" /></symbol>
+    <symbol id="a-history" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h7" /></symbol>
+    <symbol id="a-gear" viewBox="0 0 16 16">
+      <circle cx="8" cy="8" r="2.25" />
+      <path
+        d="M8 1.25v1.5M8 13.25v1.5M14.75 8h-1.5M2.75 8h-1.5M12.77 3.23l-1.06 1.06M4.29 11.71l-1.06 1.06M12.77 12.77l-1.06-1.06M4.29 4.29 3.23 3.23"
+      />
+    </symbol>
+    <symbol id="a-send" viewBox="0 0 16 16"><path d="M8 13.5v-11M3.5 7 8 2.5 12.5 7" /></symbol>
+    <symbol id="a-stop" viewBox="0 0 16 16"><path d="M4.5 4.5h7v7h-7z" /></symbol>
+    <symbol id="a-check" viewBox="0 0 16 16"><path d="m3 8.5 3.5 3.5L13 5" /></symbol>
+    <symbol id="a-cross" viewBox="0 0 16 16"><path d="m4 4 8 8M12 4l-8 8" /></symbol>
+  </svg>
+
+  <div class="flex flex-col gap-2.5 lg:h-[calc(100dvh_-_5rem)]">
+    <!-- The whole of the chrome: what this is, whether a browser is reachable,
+         and the controls. One row, so the conversation starts at the top of the
+         screen rather than a third of the way down it. -->
+    <header class="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <h1 class="font-display text-lg font-600 uppercase tracking-tight text-ink">Assistant</h1>
+
+      <!-- Answered before it is asked: "open this advert and read it" failing on
+           a browser that is asleep is the question this saves. It opens the
+           drawer at the list rather than being the list. -->
+      <button
+        type="button"
+        data-browser-pill
+        class={badge({ tone: 'idle' })}
+        aria-controls="assistant-drawer"
+        aria-expanded="false"
+      >
+        Checking browsers
+      </button>
+
+      <!-- What this conversation has cost so far, summed from its saved turns by
+           the script. Hidden until there is something to say, and quiet when
+           there is: it is there to be glanced at, not read. -->
+      <span data-chat-usage hidden class="text-[0.68rem] tabular-nums text-ink-faint"></span>
+
+      <div class="ml-auto flex items-center gap-1.5">
+        <button type="button" data-chat-new class={button({ size: 'sm' })}>
+          <svg class="a-icon size-3.5" aria-hidden="true"><use href="#a-new" /></svg>
+          New chat
+        </button>
+        <button
+          type="button"
+          data-chat-history-toggle
+          class={button({ size: 'icon', class: 'lg:hidden' })}
+          aria-controls="assistant-history"
+          aria-expanded="false"
+        >
+          <svg class="a-icon size-3.5" aria-hidden="true"><use href="#a-history" /></svg>
+          <span class="sr-only">Earlier conversations</span>
+        </button>
+        <button
+          type="button"
+          data-chat-settings
+          class={button({ size: 'icon' })}
+          aria-controls="assistant-drawer"
+          aria-expanded="false"
+        >
+          <svg class="a-icon size-3.5" aria-hidden="true"><use href="#a-gear" /></svg>
+          <span class="sr-only">Settings, and what it can see</span>
+        </button>
+      </div>
+    </header>
+
+    <!--
+      Everything that used to be stacked above the conversation, in one drawer
+      behind the gear: what it may read, which browsers it can drive, and the
+      standing instructions. Still a <details> so `open = true` from a script is
+      all it takes to walk someone to the field they are missing.
+    -->
+    <details id="assistant-drawer" data-chat-drawer class="panel shrink-0 px-4 py-3">
+      <summary class="placard cursor-pointer select-none text-[0.56rem] text-amber">
+        What it can see, and what it always does
+      </summary>
+
+      <div class="mt-3 grid gap-5 md:grid-cols-2">
+        <p class="text-xs leading-relaxed text-ink-faint">
+          Ask about anything stored here and it will go and read it. Ask for a change and it prepares one:
+          nothing is saved, deleted or clicked until you have seen the difference and approved it. What it
+          reads is sent to the model API to answer your question, and that includes the private record when
+          you ask about it. The browser tools drive your own browser through the Page Relay extension, using
+          your logged-in sessions, and only on the hosts you allowed there. Conversations are kept in this
+          browser only, and are erased when you sign out.
+        </p>
+
+        <!--
+          A read-only strip of the browsers the assistant can actually drive
+          right now. Unpaired ones are omitted: they are history, and history
+          belongs on the Browsers tab, which is also the only place that pairs,
+          unpairs or deletes. Nothing here is a control.
+        -->
+        <section aria-labelledby="drawer-browsers">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="drawer-browsers" class="placard text-[0.56rem]">Connected browsers</span>
+            <a href="/dashboard/browsers" class={button({ size: 'sm' })}>Manage</a>
+          </div>
+          <div data-browser-strip class="mt-2 text-sm text-ink-dim">Checking…</div>
+        </section>
+
+        <section class="md:col-span-2">
+          <label for="chat-instructions" class="placard text-[0.56rem]">Standing instructions</label>
+          <textarea
+            id="chat-instructions"
+            data-chat-instructions
+            rows="2"
+            maxlength="2000"
+            class="field mt-1.5 resize-y text-xs"
+            placeholder={`e.g. Check the fit before summarising an advert. ${SPELLING}. Say the path before you propose a change to it.`}
+          ></textarea>
+          <p class="mt-1.5 text-xs text-ink-faint">
+            Sent with every question from this browser, and kept here rather than on the server. It sets tone
+            and priorities. It cannot widen what the assistant may read, propose or do to a page.
+          </p>
+        </section>
+      </div>
+    </details>
+
+    <!-- One grid, two columns on a wide screen: the conversation list and the
+         conversation. `min-h-0` is what lets the transcript scroll inside itself
+         rather than stretching the row and pushing the composer off the bottom
+         of the frame. -->
+    <div class="panel grid min-h-0 flex-1 gap-px bg-line lg:grid-cols-[13rem_minmax(0,1fr)]">
+      <!-- `hidden` as a class rather than the attribute: `lg:flex` has to win
+           on a wide screen whatever the toggle below did on a narrow one. -->
+      <aside
+        id="assistant-history"
+        data-chat-side
+        class="hidden min-h-0 flex-col bg-void lg:flex"
+        aria-label="Saved conversations"
+      >
+        <span class="placard border-b border-line px-3 py-2 text-[0.56rem]">History</span>
+        <div data-chat-history class="max-h-64 flex-1 overflow-y-auto lg:max-h-none"></div>
+      </aside>
+
+      <section class="flex h-[70vh] min-h-[24rem] min-w-0 flex-col bg-void lg:h-auto">
+        <!-- No live region: the answer streams in a token at a time, and a polite
+             region would read the same paragraph out over and over as it grew. -->
+        <div data-chat-log class="flex-1 space-y-3 overflow-y-auto p-4"></div>
+
+        <form data-chat-form class="shrink-0 border-t border-line p-3">
+          <label for="chat-input" class="sr-only">Ask the assistant</label>
+          <textarea
+            id="chat-input"
+            data-chat-input
+            rows="2"
+            class="field max-h-48 resize-none"
+            placeholder="Which access links expire this month? / Shorten the summary on the record. / Open this job advert and read it."
+          ></textarea>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-3">
+            <p class="text-[0.68rem] text-ink-faint">Enter sends. Shift and Enter starts a new line.</p>
+            <div class="flex items-center gap-2">
+              <button type="button" data-chat-stop class={button({ size: 'sm' })} hidden>
+                <svg class="a-icon size-3.5" aria-hidden="true"><use href="#a-stop" /></svg>
+                Stop
+              </button>
+              <button type="submit" data-chat-send class={button({ variant: 'primary', size: 'sm' })}>
+                <svg class="a-icon size-3.5" aria-hidden="true"><use href="#a-send" /></svg>
+                Send
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <style is:global>
+    /* Every icon on this screen is a 16px line drawing, so the stroke is set
+       once here rather than repeated as attributes on twenty paths. Global
+       because the activity rows are built in a script, and a scoped rule only
+       reaches the markup Astro compiled. */
+    .a-icon {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+
+  <script>
+    import { initAssistantScreen } from '@core/scripts/dashboard/assistant';
+    initAssistantScreen();
+  </script>
+</DashboardShell>

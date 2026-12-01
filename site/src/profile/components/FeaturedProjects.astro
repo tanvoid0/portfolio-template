@@ -1,0 +1,476 @@
+---
+/**
+ * The homepage slideshow: every live product.
+ *
+ * Each live project gets a slide: what it
+ * looks like, what it is, and the one thing a visitor came to do with it,
+ * which is download it when the repository publishes a release and read the
+ * case when it does not.
+ *
+ * The picture is the first screenshot, then the application's icon on a ruled
+ * stage, then the kind's own icon on the same stage. `assetsFor` decides the
+ * first two, record before showcase manifest, the same as every other surface.
+ * So a project nobody has photographed still has a face rather than a hole.
+ *
+ * Sliding is the browser's: a scroll-snap strip, which is a swipe on a phone
+ * and an arrow key once the strip has focus. The script only moves the strip
+ * for the buttons and keeps the name row and counter honest. It does not
+ * autoplay: a moving carousel needs a pause control by law and is skipped by
+ * everyone who has ever used one.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import Gallery from './Gallery.astro';
+import ReleasePanel from './ReleasePanel.astro';
+import { releaseHistories } from '../data/apps';
+import { fill, ui } from '../data/ui';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { assetsFor, productFor } from '../data/showcase';
+import { PLATFORM_ORDER } from '../data/release-format';
+import { techLogo } from '../data/devicons';
+import Tech from './Tech.astro';
+import type { Platform, ReleaseAsset } from '@lib/github';
+import type { Project } from '../data/types';
+
+export interface Props {
+  projects: Project[];
+  /**
+   * `home` is the pitch: picture, one-liner, a Download button. `downloads` is
+   * the same slide with the release panel (every build, install commands, older
+   * versions) under it, no "see all" link, and each slide addressable as
+   * `#<slug>` so the homepage's Download button lands on the right one.
+   */
+  variant?: 'home' | 'downloads';
+}
+const { projects, variant = 'home' } = Astro.props;
+const downloads = variant === 'downloads';
+
+const en = (value: unknown) => ts(value as never, baseLocale);
+
+/* Same build-time read as `/downloads`, so a project gains its Download button
+   on the deploy after its first release and never before. */
+const releases = await releaseHistories(projects);
+
+/** The placeholder's face, when the project has no picture of its own. */
+const KIND_ICON: Record<Project['kind'], 'layers' | 'branch' | 'database' | 'terminal'> = {
+  product: 'layers',
+  'open-source': 'branch',
+  internal: 'database',
+  side: 'terminal',
+};
+
+const statusTone: Record<Project['status'], string> = {
+  live: 'annunciator-ok',
+  'in-progress': 'annunciator-active',
+  archived: 'annunciator-idle',
+};
+
+/* Where a program runs, read from the files its release actually ships. Desktop
+   and mobile both present is a hybrid; neither, but a live URL, is a web app. */
+type DownloadKind = 'desktop' | 'hybrid' | 'mobile' | 'web';
+const DESKTOP: Platform[] = ['windows', 'macos', 'linux'];
+const KIND_ORDER: DownloadKind[] = ['desktop', 'hybrid', 'mobile', 'web'];
+
+const kindOf = (assets: readonly ReleaseAsset[], liveUrl?: string): DownloadKind => {
+  const desktop = DESKTOP.some((p) => assets.some((a) => a.platform === p));
+  const mobile = assets.some((a) => a.platform === 'android');
+  if (desktop && mobile) return 'hybrid';
+  if (mobile) return 'mobile';
+  if (desktop) return 'desktop';
+  return liveUrl ? 'web' : 'desktop';
+};
+
+/** The platforms a release built for, as devicon logos, in the shelf's canonical
+    order. Same marks as the tech chips, so Windows is one Windows everywhere. */
+const glyphsOf = (assets: readonly ReleaseAsset[]): { platform: Platform; svg: string }[] =>
+  PLATFORM_ORDER.flatMap((platform) => {
+    if (!platform || !assets.some((a) => a.platform === platform)) return [];
+    const svg = techLogo(en(ui.downloads.platformLabel[platform]));
+    return svg ? [{ platform, svg }] : [];
+  });
+
+const slides = projects.map((project) => {
+  const release = releases.get(project.slug)?.latest;
+  const assets = release?.assets ?? [];
+  return {
+    project,
+    ...assetsFor(project),
+    ...productFor(project),
+    history: releases.get(project.slug),
+    release,
+    kind: kindOf(assets, project.liveUrl),
+    glyphs: glyphsOf(assets),
+  };
+});
+
+/* The shelf groups by kind so the picker reads as "desktop / hybrid / mobile"
+   rather than a long run of identical tiles; the homepage keeps the record's order.
+   Array.sort is stable, so record order survives inside each group. */
+const ordered = downloads ? [...slides].sort((a, b) => KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind)) : slides;
+const navGroups = KIND_ORDER.map((kind) => ({ kind, items: ordered.filter((s) => s.kind === kind) })).filter(
+  (g) => g.items.length,
+);
+
+const control = 'grid size-11 place-items-center bg-hull-2 text-ink transition-colors hover:bg-ink hover:text-void';
+---
+
+{
+  slides.length === 0 ? (
+    <T as="p" text={ui.projects.empty} class="text-ink-dim" />
+  ) : (
+    <>
+      <div class="reveal scroll-mt-20" data-slideshow data-mode={downloads ? 'tabs' : undefined}>
+        {/* Downloads: one software at a time, picked from a row that is always
+            fully visible. Real links, so a hash opens one and the back button
+            walks the choices; the script only hides the others. */}
+        {downloads && slides.length > 1 && (
+          <nav aria-label="Software" class="mb-6 flex flex-col gap-5">
+            {navGroups.map((group) => (
+              <div>
+                <p class="placard mb-2 flex items-center gap-2 text-ink-faint">
+                  <T text={ui.downloads.kindLabel[group.kind]} />
+                  <span class="readout text-ink-faint/70">{group.items.length}</span>
+                </p>
+                {/* data-jump anchors stay in `ordered` order across every group,
+                    so the slideshow script's index mapping to the articles holds. */}
+                <div class="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
+                  {group.items.map(({ project, icon, glyphs }) => (
+                    <a
+                      href={`#${project.slug}`}
+                      class="flex min-h-11 items-center gap-2 bg-hull px-3.5 text-sm text-ink-dim transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-void"
+                      aria-current="false"
+                      data-jump
+                    >
+                      {icon ? (
+                        <img src={icon} alt="" aria-hidden="true" width="16" height="16" loading="lazy" class="h-4 w-4" />
+                      ) : (
+                        <Icon name={KIND_ICON[project.kind]} size={14} class="text-ink-faint" />
+                      )}
+                      <span class="min-w-0 truncate">{project.name}</span>
+                      {glyphs.length > 0 && (
+                        <span class="ml-auto flex shrink-0 items-center gap-1.5 pl-1">
+                          {glyphs.map(({ svg }) => (
+                            <span class="size-3.5 shrink-0 *:size-full" set:html={svg} />
+                          ))}
+                        </span>
+                      )}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </nav>
+        )}
+        <div
+          class="overflow-hidden bg-hull"
+          role={downloads ? undefined : 'region'}
+          aria-roledescription={downloads ? undefined : 'carousel'}
+          aria-label={downloads ? undefined : en(ui.projects.slideshow.region)}
+        >
+          {/* `tabindex` is what makes the arrow keys work: a scroll container
+              is only keyboard-scrollable once it can hold focus. */}
+          <div
+            class={
+              downloads
+                ? 'block'
+                : 'flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-none [&::-webkit-scrollbar]:hidden'
+            }
+            tabindex={downloads ? undefined : '0'}
+            data-slides
+          >
+            {ordered.map(({ project, icon, screenshots, features, platforms, release, history }, index) => {
+              const shot = screenshots[0];
+              const lazy = index === 0 ? 'eager' : 'lazy';
+              /* Where it runs beats what it is written in, for anyone deciding
+                 whether to install it. The stack is the fallback. */
+              const chips = (platforms.length > 0 ? platforms : project.stack).slice(0, 5);
+              return (
+                <article
+                  data-slug={downloads ? project.slug : undefined}
+                  class="w-full shrink-0 snap-center"
+                  role="group"
+                  aria-roledescription={downloads ? undefined : 'slide'}
+                  aria-label={`${index + 1} / ${slides.length}: ${project.name}`}
+                >
+                  <div class="grid lg:grid-cols-[1.4fr_1fr]">
+                  {/* The picture: the screenshots in a device that fits the app.
+                      On the shelf they are a slideshow of their own; on the
+                      homepage the whole card is already a swipe strip, and a
+                      second one inside it would fight for the gesture, so it
+                      shows the first shot, still framed. */}
+                  {shot ? (
+                    <div class="flex min-w-0 items-center bg-hull-2 p-3 sm:p-6 lg:min-h-[28rem]">
+                      <Gallery
+                        bare
+                        class="w-full"
+                        project={project}
+                        assetPlatforms={release?.assets.map((asset) => asset.platform).filter(Boolean)}
+                        shots={(downloads ? screenshots : screenshots.slice(0, 1)).map((s) =>
+                          screenshots.length === 1 || !downloads ? { ...s, caption: undefined } : s,
+                        )}
+                      />
+                    </div>
+                  ) : (
+                    <a
+                      href={`/projects/${project.slug}`}
+                      tabindex="-1"
+                      aria-hidden="true"
+                      class="relative block aspect-[16/10] overflow-hidden bg-hull-2 lg:aspect-auto lg:min-h-[28rem]"
+                    >
+                      <div class="absolute inset-0 flex flex-col items-center justify-center gap-5 text-ink-faint">
+                        {icon ? (
+                          <img src={icon} alt="" loading={lazy} decoding="async" width="112" height="112" class="h-28 w-28" />
+                        ) : (
+                          <span class="grid h-28 w-28 place-items-center bg-hull text-ink">
+                            <Icon name={KIND_ICON[project.kind]} size={48} />
+                          </span>
+                        )}
+                        <span class="text-lead text-ink">{project.name}</span>
+                      </div>
+                    </a>
+                  )}
+
+                  <div class="flex min-w-0 flex-col p-6 sm:p-10">
+                    <h3 class="display-md text-ink">
+                      {icon && (
+                        <img
+                          src={icon}
+                          alt=""
+                          aria-hidden="true"
+                          width="32"
+                          height="32"
+                          loading={lazy}
+                          decoding="async"
+                          class="mr-3 inline-block h-[0.8em] w-[0.8em] align-[-0.05em]"
+                        />
+                      )}
+                      {project.name}
+                    </h3>
+
+                    {en(project.tagline).trim() && (
+                      <T as="p" text={project.tagline} class="mt-4 break-words text-ink" />
+                    )}
+
+                    <p class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-ink-faint">
+                      <T text={ui.projects.kindLabel[project.kind]} />
+                      <span class={`annunciator ${statusTone[project.status]}`}>
+                        <T text={ui.projects.statusLabel[project.status]} />
+                      </span>
+                    </p>
+
+                    {/* What a visitor can do with it, when the repository says.
+                        The record's metrics are evidence for an engineer and
+                        are the fallback; the case study keeps them either way. */}
+                    {features.length > 0 ? (
+                      <ul class="mt-7 space-y-2">
+                        {features.slice(0, 3).map((feature) => (
+                          <li class="flex gap-3 text-ink">
+                            <Icon name="check" size={16} class="mt-1 shrink-0 text-signal" />
+                            {feature.title}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      project.metrics.length > 0 && (
+                        <dl class="mt-7 flex flex-wrap gap-x-10 gap-y-4">
+                          {project.metrics.slice(0, 2).map((metric) => (
+                            <div class="flex flex-col-reverse">
+                              <T as="dt" text={metric.label} class="placard mt-0.5" />
+                              <dd class="readout text-lead text-ink">{metric.value}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                      )
+                    )}
+
+                    {chips.length > 0 && (
+                      <ul class="mt-4 flex flex-wrap gap-1.5">
+                        {chips.map((chip) => (
+                          <li>
+                            <Tech name={chip} />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {/* Pinned to the bottom so the buttons sit in the same place on
+                        every slide, whatever the tagline's length. The download
+                        goes to the shelf rather than to one file: the shelf is
+                        where the right build for this machine is picked. */}
+                    <div class="mt-auto flex flex-wrap gap-2 pt-6">
+                      {release && !downloads && (
+                        <a href={`/downloads#${project.slug}`} class="btn btn-primary">
+                          <Icon name="download" size={14} />
+                          {fill(en(ui.projects.download), { tag: release.tag })}
+                        </a>
+                      )}
+                      <a
+                        href={`/projects/${project.slug}`}
+                        class:list={['btn', (!release || downloads) && 'btn-primary']}
+                      >
+                        <T text={ui.projects.readMore} />
+                        <Icon name="arrow" size={14} />
+                      </a>
+                      {project.liveUrl && (
+                        <a href={project.liveUrl} rel="noopener noreferrer" target="_blank" class="btn">
+                          <Icon name="external" size={14} />
+                          <T text={ui.projects.live} />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  </div>
+                  {downloads && history && <ReleasePanel project={project} history={history} />}
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        {
+          !downloads && slides.length > 1 && (
+            <div class="mt-4 flex items-center gap-2">
+              <button type="button" class={control} aria-label={en(ui.projects.slideshow.previous)} data-prev>
+                <Icon name="arrow" size={16} class="rotate-180" />
+              </button>
+              <button type="button" class={control} aria-label={en(ui.projects.slideshow.next)} data-next>
+                <Icon name="arrow" size={16} />
+              </button>
+
+              {/* The products by name, so the row is the list as well as the
+                  control. Scrolls sideways on a phone rather than wrapping into
+                  a second line of tabs. */}
+              <div class="flex min-w-0 flex-1 gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {slides.map(({ project, icon }) => (
+                  <button
+                    type="button"
+                    class="flex min-h-11 shrink-0 items-center gap-2 bg-hull px-3.5 text-sm text-ink-dim transition-colors hover:text-ink aria-[current=true]:bg-ink aria-[current=true]:text-void"
+                    aria-current="false"
+                    data-jump
+                  >
+                    {icon ? (
+                      <img src={icon} alt="" aria-hidden="true" width="16" height="16" loading="lazy" class="h-4 w-4" />
+                    ) : (
+                      <Icon name={KIND_ICON[project.kind]} size={14} class="text-ink-faint" />
+                    )}
+                    {project.name}
+                  </button>
+                ))}
+              </div>
+
+              <p class="readout hidden shrink-0 text-sm text-ink-faint sm:block">
+                <span data-counter>1</span> / {slides.length}
+              </p>
+            </div>
+          )
+        }
+      </div>
+
+      {!downloads && (
+        <div class="reveal mt-8" style="--reveal-delay: 240ms">
+          <a href="/projects" class="btn">
+            {fill(en(ui.projects.seeAll), { n: projects.length })}
+            <Icon name="arrow" size={16} />
+          </a>
+        </div>
+      )}
+    </>
+  )
+}
+
+<script>
+  for (const root of document.querySelectorAll<HTMLElement>('[data-slideshow]')) {
+    const strip = root.querySelector<HTMLElement>('[data-slides]');
+    if (!strip) continue;
+
+    const slides = Array.from(strip.children) as HTMLElement[];
+    const jumps = Array.from(root.querySelectorAll<HTMLElement>('[data-jump]'));
+
+    /* Tabs mode (downloads): every article is in the page, so without script
+       they all show. With it, only the one named by the hash does; no hash
+       means the first. A hash arriving from another page (the homepage's
+       Download button) brings the chosen software to the top. */
+    if (root.dataset.mode === 'tabs') {
+      let first = true;
+      const select = (): void => {
+        const wanted = decodeURIComponent(location.hash.slice(1));
+        const found = slides.findIndex((slide) => slide.dataset.slug === wanted);
+        const index = found >= 0 ? found : 0;
+        slides.forEach((slide, at) => (slide.hidden = at !== index));
+        jumps.forEach((jump, at) => jump.setAttribute('aria-current', String(at === index)));
+        if (found >= 0 && (first || root.getBoundingClientRect().top < 0)) {
+          /* The articles carry `data-slug`, not `id`, so the browser has no
+             fragment target to jump to and this is the only scroll. It lands
+             on the tabs, with the chosen software right under them. */
+          const land = (): void => root.scrollIntoView({ block: 'start' });
+          requestAnimationFrame(land);
+          /* Images and fonts still loading above can move the tabs after that. */
+          if (document.readyState !== 'complete') window.addEventListener('load', land, { once: true });
+        }
+        first = false;
+      };
+      window.addEventListener('hashchange', select);
+      select();
+      continue;
+    }
+    if (strip.children.length < 2) continue;
+
+    const counter = root.querySelector<HTMLElement>('[data-counter]');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    /* Rounded, so the index is whichever slide is mostly on screen, which is
+       also where snapping settles. Zero width before layout would be NaN. */
+    const current = (): number =>
+      strip.clientWidth ? Math.min(slides.length - 1, Math.round(strip.scrollLeft / strip.clientWidth)) : 0;
+
+    /* Wraps: the last slide's "next" is the first, as a slideshow's is. */
+    const go = (index: number, smooth = !still.matches): void =>
+      strip.scrollTo({
+        left: ((index + slides.length) % slides.length) * strip.clientWidth,
+        behavior: smooth ? 'smooth' : 'auto',
+      });
+
+    function sync(): void {
+      const index = current();
+      jumps.forEach((jump, at) => jump.setAttribute('aria-current', String(at === index)));
+      /* Off-screen slides are out of the tab order, so tabbing through the
+         buttons of the one you can see never scrolls you to one you cannot. */
+      slides.forEach((slide, at) => (slide.inert = at !== index));
+      if (counter) counter.textContent = String(index + 1);
+
+      /* Centre the current name in its row on a phone, where the row scrolls.
+         By hand rather than `scrollIntoView`, which would also scroll the page. */
+      const jump = jumps[index];
+      const row = jump?.parentElement;
+      if (jump && row) {
+        const a = jump.getBoundingClientRect();
+        const b = row.getBoundingClientRect();
+        row.scrollBy({ left: a.left - b.left - (b.width - a.width) / 2 });
+      }
+    }
+
+    root.querySelector('[data-prev]')?.addEventListener('click', () => go(current() - 1));
+    root.querySelector('[data-next]')?.addEventListener('click', () => go(current() + 1));
+    jumps.forEach((jump, index) => jump.addEventListener('click', () => go(index)));
+
+    let queued = false;
+    strip.addEventListener(
+      'scroll',
+      () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+          queued = false;
+          sync();
+        });
+      },
+      { passive: true },
+    );
+
+    /* A resize changes what `scrollLeft` means; re-snap without animating. */
+    window.addEventListener('resize', () => go(current(), false));
+
+    sync();
+  }
+</script>

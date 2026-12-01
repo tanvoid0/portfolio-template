@@ -1,0 +1,338 @@
+---
+import { Font } from 'astro:assets';
+import T from '@core/components/T.astro';
+import { langCss, ts } from '@lib/i18n';
+import { locales, baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import { palette } from '../palette';
+import { getSiteContent } from '../content';
+import type { Profile } from '../data/types';
+import '../styles/global.css';
+import '../styles/look.css';
+import settings from '@instance/settings.json' with { type: 'json' };
+
+export interface Props {
+  title: string;
+  description: string;
+  /** Private surfaces set this so they never reach an index. */
+  noindex?: boolean;
+  /** JSON-LD graph objects to embed. */
+  schema?: Record<string, unknown>[];
+  ogType?: string;
+  /** Social card, site-root relative. Both cards are built by scripts/gen-images.mjs. */
+  ogImagePath?: string;
+  ogImageAlt?: string;
+  /** The card's own size, when it is not one of the 1200x630 ones. */
+  ogImageSize?: { width: number; height: number };
+  /** Set on a dated piece of writing. ISO 8601. */
+  article?: { publishedTime: string; modifiedTime: string; section?: string; tags?: string[] };
+  /** Points feed readers at the blog's RSS. */
+  rss?: boolean;
+  /** Passed by a page that must not read the live record. @see publishedProfile */
+  profile?: Profile;
+}
+
+const {
+  title,
+  description,
+  noindex = false,
+  schema = [],
+  ogType = 'website',
+  ogImagePath = '/og.png',
+  ogImageAlt,
+  ogImageSize = { width: 1200, height: 630 },
+  article,
+  rss = false,
+} = Astro.props;
+
+const canonical = new URL(Astro.url.pathname, Astro.site).href.replace(/\/$/, '') || Astro.site!.href;
+const ogImage = new URL(ogImagePath, Astro.site).href;
+
+/* Site name and the social card's alt text come from the record, not a literal:
+   a hardcoded "Name, job title … city" is content baked into
+   source, which both goes stale when the record changes and sits in the public
+   repo. Derived in the base locale, like every other head value. */
+const profile = Astro.props.profile ?? (await getSiteContent()).profile;
+const en = (value: unknown) => ts(value as never, baseLocale);
+const jobTitle = en(profile.jobTitleForSchema);
+const siteName = `${profile.name}, ${jobTitle}`;
+const imageAlt = ogImageAlt ?? `${profile.name}, ${jobTitle}. ${en(profile.locationRegion)}`;
+
+const base = locales.find((locale) => locale.code === baseLocale)!;
+
+/* Google Analytics 4, consent-gated. Off entirely unless a Measurement ID is
+   set at build time, and never on the private surfaces the page counter skips.
+   The banner is server-rendered; the script at the end of <body> loads gtag.js
+   only after the visitor accepts, so an unset key costs a visitor nothing. The
+   privacy notice discloses the cookies on the same condition. */
+const gaId = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+const analytics = !noindex && Boolean(gaId);
+
+/* Which language is displayed. Generated from `locales` rather than written
+   out in the stylesheet, where a forgotten pair shows every language at once
+   and fails silently — see `langCss`. Empty on a single-locale site. */
+const languageCss = langCss(locales);
+const serif = ((settings as { look?: string }).look ?? 'editorial') === 'editorial';
+---
+
+<!doctype html>
+<!--
+  `data-lang` is the language being *displayed*; `lang` is kept in step with it
+  by `@core/scripts/lang`. Every language is in the document either way — see
+  `@core/components/T.astro`. A single-locale site never changes either one,
+  and pays nothing for the machinery.
+
+  There is one URL per page rather than one per language, so `<title>`, the
+  description and the social card are written in the base locale.
+-->
+<html lang={base.html} data-lang={base.code} class="scroll-smooth">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    {
+      noindex ? (
+        <meta name="robots" content="noindex, nofollow, noarchive, nosnippet" />
+      ) : (
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+      )
+    }
+
+    <!-- Open Graph / LinkedIn -->
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content={String(ogImageSize.width)} />
+    <meta property="og:image:height" content={String(ogImageSize.height)} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:locale" content={base.ogLocale} />
+    {
+      locales
+        .filter((locale) => locale.code !== base.code)
+        .map((locale) => <meta property="og:locale:alternate" content={locale.ogLocale} />)
+    }
+    <meta property="og:site_name" content={siteName} />
+    {article && <meta property="article:published_time" content={article.publishedTime} />}
+    {article && <meta property="article:modified_time" content={article.modifiedTime} />}
+    {article?.section && <meta property="article:section" content={article.section} />}
+    {article?.tags?.map((tag) => <meta property="article:tag" content={tag} />)}
+    {rss && <link rel="alternate" type="application/rss+xml" title={siteName} href="/rss.xml" />}
+
+    <!-- Twitter/X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:image:alt" content={imageAlt} />
+
+    <meta name="theme-color" content={palette.void} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- Emits the @font-face rules and the metric-matched fallbacks. Fraunces is
+         the one face a visitor reads, so it preloads; the mono (code and
+         dashboard fields) loads at its own pace. -->
+    <Font cssVariable="--font-display-family" preload={serif && [{ style: 'normal' }]} />
+    <Font cssVariable="--font-sans-family" preload={!serif && [{ style: 'normal' }]} />
+    <Font cssVariable="--font-mono-family" preload={[{ weight: 500 }]} />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    {
+      /* Vercel Web Analytics: a page counter, and nothing more. It is served
+         from this domain rather than by a third party, so `script-src 'self'`
+         covers it and opening a page still makes no request to another
+         company. It sets no cookie and writes nothing to the visitor's device,
+         which is why no consent banner is owed for it.
+
+         Public pages only. `noindex` marks the dashboard, the access page and
+         the record itself, and a recruiter reading their own record is not a
+         site statistic. */
+      !noindex && (settings as { pageViews?: boolean }).pageViews && <script is:inline defer src="/_vercel/insights/script.js" />
+    }
+
+    {
+      /* JSON-LD is a data block, not executable script, so it is unaffected by
+         `script-src 'self'` and must stay inline for crawlers to read it.
+         `<` is escaped so that text holding `</script>` cannot end the block. */
+      schema.map((entry) => (
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(entry).replaceAll('<', '\\u003c')} />
+      ))
+    }
+    {languageCss && <style is:inline set:html={languageCss} />}
+    <noscript>
+      <style>
+        .reveal,
+        .reveal-left,
+        .reveal-line {
+          opacity: 1;
+          transform: none;
+        }
+      </style>
+    </noscript>
+  </head>
+
+  <body class="min-h-screen antialiased">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:bg-amber focus:px-4 focus:py-2 focus:text-void focus:no-underline"
+    >
+      <T text={ui.header.skipToContent} />
+    </a>
+
+    <slot />
+
+    {
+      /* Analytics consent. Rendered only when a Measurement ID is set and the
+         page is public. Starts hidden; the script below reveals it when the
+         visitor has made no prior choice. Declining is one button, beside
+         allowing, so a refusal is no harder than a yes. */
+      analytics && (
+        <div
+          id="cookie-consent"
+          class="fixed inset-x-0 bottom-0 z-[90] bg-hull px-5 py-4"
+          hidden
+        >
+          <div class="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p class="text-sm leading-relaxed text-ink-dim">
+              <T text={ui.consent.message} />{' '}
+              <a href="/privacy" class="text-amber underline underline-offset-4 hover:text-ink">
+                <T text={ui.consent.learnMore} />
+              </a>
+            </p>
+            <div class="flex shrink-0 gap-2">
+              <button
+                id="cookie-decline"
+                type="button"
+                class="btn !min-h-10 !px-4 !py-2 text-sm"
+              >
+                <T text={ui.consent.decline} />
+              </button>
+              <button
+                id="cookie-accept"
+                type="button"
+                class="btn btn-primary !min-h-10 !px-4 !py-2 text-sm"
+              >
+                <T text={ui.consent.accept} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )
+    }
+
+    <script>
+      /* ------------------------------------------------------------------
+       * Bundled to an external file by Astro, so the CSP can stay at
+       * `script-src 'self'` with no inline allowance.
+       * ------------------------------------------------------------------ */
+
+      import { initLang } from '@core/scripts/lang';
+      import { initScroll } from '@core/scripts/scroll';
+
+      /* Both are shared with every site in the family. The switch is driven by
+         `data/locales.ts`; the scroll behaviour is driven by the markup
+         contract documented in `@core/scripts/scroll`, and everything this site
+         does with it — the gutter caret, the pipeline rail, the path readout —
+         is drawn from `--scroll-progress` in `styles/global.css`. */
+      initLang();
+
+      initScroll({
+        /* Reveal as soon as the top edge enters, not once it is a tenth of the
+           way up: a reader scrolling in bursts outran the old margin and saw a
+           full viewport of blank panel before the content caught up. */
+        revealRootMargin: '0px 0px 0px 0px',
+        revealThreshold: 0.08,
+        headerAt: 24,
+        /* Sections are chapters with a header block at the top of each, so
+           there is a right place for the scroll to come to rest. */
+        snap: true,
+      });
+
+      /* Theme. Light is the default; the header toggle switches to dark and the
+         choice persists. There is no inline no-flash script on purpose: the CSP
+         is `script-src 'self'`, so this bundled module runs after first paint
+         and a returning dark reader sees one light frame. That is the price of
+         not shipping an inline script, and it is cheaper than the alternative. */
+      const root = document.documentElement;
+      try {
+        if (localStorage.getItem('theme') === 'dark') root.setAttribute('data-theme', 'dark');
+      } catch {
+        /* blocked storage: the default light theme holds */
+      }
+      const toggle = document.querySelector('[data-theme-toggle]');
+      const press = () => toggle?.setAttribute('aria-pressed', String(root.getAttribute('data-theme') === 'dark'));
+      press();
+      toggle?.addEventListener('click', () => {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        press();
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          /* nothing stored; the switch still holds for this page */
+        }
+      });
+    </script>
+
+    <script>
+      /* Analytics consent, bundled to a self-hosted file like the script above.
+         The CSP stays at `script-src 'self'` for everything except gtag.js,
+         which is the one external script, loaded here and only after the visitor
+         accepts. No Measurement ID, no banner element, no script, no cookie. */
+      const GA_ID = import.meta.env.PUBLIC_GA_MEASUREMENT_ID;
+      const banner = document.getElementById('cookie-consent');
+
+      if (GA_ID && banner) {
+        const KEY = 'ga-consent';
+
+        const loadGa = () => {
+          if ((window as any).__gaLoaded) return;
+          (window as any).__gaLoaded = true;
+          const tag = document.createElement('script');
+          tag.async = true;
+          tag.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
+          document.head.appendChild(tag);
+          (window as any).dataLayer = (window as any).dataLayer || [];
+          function gtag(...args: unknown[]) {
+            (window as any).dataLayer.push(args);
+          }
+          (window as any).gtag = gtag;
+          gtag('js', new Date());
+          gtag('config', GA_ID);
+        };
+
+        let choice: string | null = null;
+        try {
+          choice = localStorage.getItem(KEY);
+        } catch {
+          /* private mode or blocked storage: treat as no prior choice */
+        }
+
+        if (choice === 'granted') loadGa();
+        else if (choice !== 'denied') banner.hidden = false;
+
+        const decide = (value: 'granted' | 'denied') => {
+          try {
+            localStorage.setItem(KEY, value);
+          } catch {
+            /* nothing stored; the choice holds for this page either way */
+          }
+          banner.hidden = true;
+          if (value === 'granted') loadGa();
+        };
+
+        document.getElementById('cookie-accept')?.addEventListener('click', () => decide('granted'));
+        document.getElementById('cookie-decline')?.addEventListener('click', () => decide('denied'));
+      }
+    </script>
+  </body>
+</html>

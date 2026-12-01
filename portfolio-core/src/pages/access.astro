@@ -1,0 +1,301 @@
+---
+import Base from '@profile/layouts/Base.astro';
+import Icon from '@profile/components/Icon.astro';
+import Logo from '@profile/components/Logo.astro';
+import T from '../components/T.astro';
+import Badge from '../ui/Badge.astro';
+import { button } from '../ui/button';
+import { eachLocale, ts } from '../lib/i18n';
+import { strings } from '../lib/strings';
+import { baseLocale, locales } from '@profile/data/locales';
+import { getSiteContent } from '../lib/content';
+
+export const prerender = true;
+
+/* The record, not the bundled fallback: a wrong contact address here is a
+   recruiter mailing nowhere. getSiteContent already falls back to
+   defaultContent when the database is unreachable. */
+const { profile } = await getSiteContent();
+const copy = strings.access;
+
+/* One anchor per language: an href holds a single subject line. */
+const requestHref = eachLocale(
+  locales,
+  (locale) => `mailto:${profile.email}?subject=${encodeURIComponent(ts(copy.requestSubject, locale.code))}`,
+);
+---
+
+<Base
+  title={ts(copy.title, baseLocale)}
+  description={ts(copy.description, baseLocale)}
+  noindex
+  ogImagePath="/og-record.png"
+  ogImageAlt={`${profile.name}, private professional record, access by issued link only`}
+>
+  <div class="min-h-screen">
+    <!-- ── Header ────────────────────────────────────────────────────── -->
+    <header class="border-b border-line bg-void">
+      <div class="caution-tape h-[2px] w-full" aria-hidden="true"></div>
+      <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 px-5 py-5 sm:px-8">
+        <a href="/" class="group">
+          <Logo name={profile.name} sub={copy.logoSub} />
+        </a>
+
+        <Badge tone="active" class="no-print">
+          <Icon name="lock" size={12} />
+          <T text={strings.confidential} />
+        </Badge>
+      </div>
+    </header>
+
+    <main id="main" class="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-16">
+      <p class="sr-only" data-access-status aria-live="polite" aria-atomic="true">
+        <T text={copy.verifying} />
+      </p>
+
+      <!-- ── Loading ─────────────────────────────────────────────────── -->
+      <section data-state="loading" class="panel rivets p-10 text-center" role="status" aria-busy="true">
+        <div class="mx-auto flex size-14 items-center justify-center border border-line-bright text-amber">
+          <Icon name="key" size={24} class="animate-pulse" />
+        </div>
+        <T as="p" text={copy.verifying} class="placard mt-6" />
+        <div class="mx-auto mt-4 h-px w-40 overflow-hidden bg-line">
+          <span class="scan block h-full w-1/3 bg-amber"></span>
+        </div>
+      </section>
+
+      <!-- ── Denied ──────────────────────────────────────────────────── -->
+      <section data-state="denied" hidden class="panel brackets p-8 sm:p-12" role="alert">
+        <Badge tone="danger">
+          <Icon name="lock" size={12} />
+          <T text={copy.denied} />
+        </Badge>
+
+        <T as="h1" text={copy.deniedHeading} class="display-lg mt-6 text-ink" tabindex="-1" />
+        <p data-denied-message class="mt-4 max-w-xl leading-relaxed text-ink-dim"></p>
+
+        <div class="mt-8 flex flex-wrap gap-3">
+          {
+            locales.map((locale) => (
+              <a
+                href={requestHref[locale.code]}
+                data-l={locales.length > 1 ? locale.code : undefined}
+                class={button({ variant: 'primary' })}
+              >
+                <Icon name="mail" size={15} />
+                <T text={copy.requestNewLink} />
+              </a>
+            ))
+          }
+          <a href="/" class={button()}><T text={copy.viewPublic} /></a>
+        </div>
+
+        <p class="mt-5 text-xs leading-relaxed text-ink-faint">
+          {
+            locales.map((locale) => {
+              const [before, after] = ts(copy.mailtoFallback, locale.code).split('{email}');
+              return (
+                <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                  {before}
+                  <span class="readout select-all text-ink-dim">{profile.email}</span>
+                  {after}
+                </span>
+              );
+            })
+          }
+        </p>
+      </section>
+
+      <!-- ── Granted ─────────────────────────────────────────────────── -->
+      <section data-state="granted" hidden>
+        <!-- Grant banner -->
+        <div class="panel rivets p-6 sm:p-8">
+          <div class="flex flex-wrap items-start justify-between gap-5">
+            <div>
+              <Badge tone="ok">
+                <span class="lamp"></span>
+                <T text={copy.granted} />
+              </Badge>
+              <T as="h1" text={copy.grantedHeading} class="display-lg mt-5 text-ink" tabindex="-1" />
+              <p class="mt-2 text-ink-dim">
+                <T text={copy.releasedTo} /> <span data-grant-label class="text-amber"></span>
+              </p>
+            </div>
+
+            <button type="button" data-print class={button({ class: 'no-print' })}>
+              <Icon name="download" size={15} />
+              <T text={copy.savePdf} />
+            </button>
+          </div>
+
+          <dl class="mt-8 grid gap-px border border-line bg-line sm:grid-cols-3">
+            <div class="bg-hull px-5 py-4">
+              <T as="dt" text={copy.issued} class="placard text-[0.56rem]" />
+              <dd data-grant-issued class="readout mt-1.5 text-sm text-ink"></dd>
+            </div>
+            <div class="bg-hull px-5 py-4">
+              <T as="dt" text={copy.expires} class="placard text-[0.56rem]" />
+              <dd data-grant-expires class="readout mt-1.5 text-sm text-ink"></dd>
+            </div>
+            <div class="bg-hull px-5 py-4">
+              <T as="dt" text={copy.viewsRemaining} class="placard text-[0.56rem]" />
+              <dd data-grant-views class="readout mt-1.5 text-sm text-ink"></dd>
+            </div>
+          </dl>
+
+          <p
+            data-access-note
+            class="mt-6 flex items-start gap-2.5 border border-amber/30 bg-amber/5 p-4 text-sm leading-relaxed text-ink-dim"
+          >
+          </p>
+        </div>
+
+        <!-- Rendered sections land here -->
+        <div data-record class="mt-8 space-y-8"></div>
+      </section>
+    </main>
+
+    <footer class="border-t border-line px-5 py-8 text-center sm:px-8">
+      <T
+        as="p"
+        text={copy.footerNote}
+        class="readout text-[0.62rem] uppercase tracking-[0.16em] text-ink-faint"
+      />
+      <p class="no-print mx-auto mt-3 max-w-xl text-xs leading-relaxed text-ink-faint">
+        {
+          locales.map((locale) => {
+            const [before, after] = ts(copy.cookieNote, locale.code).split('{privacy}');
+            return (
+              <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                {before}
+                <a href="/privacy" class="text-amber underline underline-offset-2">
+                  {ts(strings.privacyNotice, locale.code)}
+                </a>
+                {after}
+              </span>
+            );
+          })
+        }
+      </p>
+    </footer>
+  </div>
+
+  <style>
+    .scan {
+      animation: scan 1.3s ease-in-out infinite;
+    }
+    @keyframes scan {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(300%);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .scan {
+        animation: none;
+        width: 100%;
+      }
+    }
+  </style>
+
+  <script>
+    import { renderRecord } from '@profile/render-record';
+    import { setText, tnodeEach } from '../scripts/tnode';
+    import { ts } from '../lib/i18n';
+    import { strings } from '../lib/strings';
+    import { locales, baseLocale } from '@profile/data/locales';
+
+    const copy = strings.access;
+
+    const panels = {
+      loading: document.querySelector<HTMLElement>('[data-state="loading"]')!,
+      denied: document.querySelector<HTMLElement>('[data-state="denied"]')!,
+      granted: document.querySelector<HTMLElement>('[data-state="granted"]')!,
+    };
+
+    const status = document.querySelector<HTMLElement>('[data-access-status]');
+
+    const announce = (message: Parameters<typeof ts>[0]) => {
+      if (!status) return;
+      const lang = document.documentElement.dataset.lang || baseLocale;
+      status.textContent = ts(message, lang);
+    };
+
+    function show(which: keyof typeof panels) {
+      for (const [key, el] of Object.entries(panels)) {
+        el.toggleAttribute('hidden', key !== which);
+      }
+      panels.loading.setAttribute('aria-busy', which === 'loading' ? 'true' : 'false');
+      announce(which === 'loading' ? copy.verifying : which === 'denied' ? copy.deniedHeading : copy.grantedHeading);
+      if (which !== 'loading') {
+        panels[which].querySelector<HTMLElement>('h1')?.focus();
+      }
+    }
+
+    /** `message` is either one of our own localised strings or a server error. */
+    function deny(message: Parameters<typeof setText>[1]) {
+      setText(document.querySelector<HTMLElement>('[data-denied-message]'), message, locales);
+      show('denied');
+    }
+
+    /** A date reads differently in every language, so it is formatted in each. */
+    function fmtDate(iso: string | null): Node {
+      if (!iso) return tnodeEach(locales, (code) => ts(copy.noExpiry, code));
+      return tnodeEach(locales, (_code, tag) =>
+        new Date(iso).toLocaleDateString(tag, { day: '2-digit', month: 'short', year: 'numeric' }),
+      );
+    }
+
+    async function main() {
+      // The session lives in an HttpOnly cookie set when the link was redeemed
+      // at /r/<code>; there is nothing for this page to read or carry.
+      let payload: any;
+      try {
+        const res = await fetch('/api/access', { cache: 'no-store' });
+        payload = await res.json();
+      } catch {
+        deny(copy.unreachable);
+        return;
+      }
+
+      if (!payload?.ok) {
+        // A server error arrives as one string, in the language the API speaks.
+        deny(payload?.error ?? copy.openYourLink);
+        return;
+      }
+
+      const { grant, data } = payload;
+
+      document.querySelector<HTMLElement>('[data-grant-label]')!.textContent =
+        grant.organisation ? `${grant.label}, ${grant.organisation}` : grant.label;
+      document.querySelector<HTMLElement>('[data-grant-issued]')!.replaceChildren(fmtDate(grant.issuedAt));
+      document.querySelector<HTMLElement>('[data-grant-expires]')!.replaceChildren(fmtDate(grant.expiresAt));
+      document
+        .querySelector<HTMLElement>('[data-grant-views]')!
+        .replaceChildren(
+          grant.viewsRemaining === null
+            ? tnodeEach(locales, (code) => ts(copy.unlimited, code))
+            : document.createTextNode(String(grant.viewsRemaining)),
+        );
+
+      const note = document.querySelector<HTMLElement>('[data-access-note]')!;
+      if (data.accessNote) {
+        // Stored content, so it may already be localised.
+        setText(note, data.accessNote, locales);
+      } else {
+        note.hidden = true;
+      }
+
+      renderRecord(document.querySelector<HTMLElement>('[data-record]')!, data, grant.scopes);
+      show('granted');
+
+      document.title = `${ts(copy.grantedHeading, baseLocale)}: ${grant.label}`;
+    }
+
+    document.querySelector('[data-print]')?.addEventListener('click', () => window.print());
+
+    main();
+  </script>
+</Base>

@@ -1,0 +1,214 @@
+/* ==========================================================================
+   The two pieces of browser chrome a profile can theme: the pointer and the
+   scrollbar.
+
+   Both are shared because the wiring is identical everywhere and only the
+   drawing changes. A profile that wants its own pointer sets two variables and
+   imports this file; a profile that sets nothing gets the system cursor and a
+   scrollbar in its own palette, because every declaration below falls back.
+
+   ── The contract ─────────────────────────────────────────────────────────
+
+     --cursor-arrow            the default pointer          (default: `default`)
+     --cursor-pointer          over anything clickable      (default: `pointer`)
+     --scrollbar-thumb-radius  0 for square, 999px for round
+     --scrollbar-track         behind the thumb             (default: --color-void)
+     --scrollbar-track-border  a hairline down the inner edge, or nothing
+
+   The colours come from the token contract every profile already honours —
+   --color-void, --color-line, --color-line-bright, --color-amber — so a new
+   profile gets a themed scrollbar for free the moment it defines its palette.
+
+   ── Adding a pointer to a new profile ────────────────────────────────────
+
+   In the profile's `@theme` block:
+
+     --cursor-arrow:   url("data:image/svg+xml,<svg …/>") 3 2, default;
+     --cursor-pointer: url("data:image/svg+xml,<svg …/>") 12 12, pointer;
+
+   Rules for the SVG, all of them learned the hard way:
+
+     • Inline data URI, not a file. A cursor is 24px and is not worth a network
+       request that lands after the reader has already started moving.
+     • `#` must be written `%23`. An unescaped one truncates the URI and the
+       cursor silently falls back to the keyword with nothing in the console.
+     • Give the <svg> an explicit width and height. Firefox will not size a
+       cursor from the viewBox alone.
+     • Two numbers after the url() are the hotspot — the pixel inside the image
+       that actually points. Get this wrong and every click lands off-target.
+     • Keep it at or under 32px and draw a contrasting halo under the shape.
+       A cursor crosses every colour on the page, including its own accent.
+     • Always end with a keyword fallback. It is what a reader sees if the
+       image fails to decode, and what the coarse-pointer block below restores.
+   ========================================================================== */
+
+/* Every variable below is read through a `var(…, fallback)`, never declared
+   here with a default. A profile sets them in `@theme`, and `@theme` emits
+   into @layer theme — which @layer base overrides. A tidy-looking block of
+   defaults in this file would therefore silently beat the profile that is
+   supposed to be configuring it, and the site would render with the system
+   cursor while every variable looked correctly set in devtools. */
+
+@layer base {
+  /* --- Scrollbar ---------------------------------------------------------
+     `scrollbar-width` / `scrollbar-color` are the standard properties and the
+     only ones Firefox understands; the ::-webkit pseudo-elements are what
+     Chrome and Safari read. Both are needed — drop the first and Firefox
+     shows a stock light bar down the edge of a dark page.
+
+     The thumb's border is the usual inset trick: a border in the track colour
+     with `background-clip: padding-box` leaves the thumb floating inside the
+     gutter instead of filling it edge to edge. */
+
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-bright) var(--scrollbar-track, var(--color-void));
+  }
+
+  ::-webkit-scrollbar {
+    width: 12px;
+    height: 12px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track, var(--color-void));
+    border-left: var(--scrollbar-track-border, none);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line-bright);
+    border: 3px solid var(--color-void);
+    background-clip: padding-box;
+    border-radius: var(--scrollbar-thumb-radius, 0);
+  }
+
+  /* The accent, on the one control the reader is holding. */
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--color-amber);
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: var(--scrollbar-track, var(--color-void));
+  }
+
+  /* --- Cursor -------------------------------------------------------------
+     `cursor` inherits, so `body` covers everything that does not name its own.
+     The list below is every element the browser would otherwise hand a system
+     hand to. `:disabled` is excluded from it: a disabled control must keep
+     saying it is disabled, and `not-allowed` is the only cursor every reader
+     already knows. */
+
+  body {
+    cursor: var(--cursor-arrow, default);
+  }
+
+  a[href],
+  button,
+  summary,
+  label,
+  select,
+  [role='button'],
+  [role='tab'],
+  [role='link'] {
+    cursor: var(--cursor-pointer, pointer);
+  }
+
+  :disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* The UA gives these a caret. Inheriting an arrow down from `body` would
+     take it away and make a field look unwritable. */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='button']):not([type='submit']),
+  textarea,
+  [contenteditable] {
+    cursor: text;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Tailwind's own `cursor-…` utilities.
+
+   `cursor-pointer` is written straight into the markup in a dozen places — on
+   a <summary>, on a <label> wrapping a checkbox, on a filter chip — and a
+   utility beats @layer base no matter how the base rule is written. Left
+   alone, every one of those is a hole the system hand shows through.
+
+   Redefining the utility rather than editing the call sites is what keeps this
+   honest: a new component written with `cursor-pointer` tomorrow is themed
+   without anyone remembering that it has to be.
+   -------------------------------------------------------------------------- */
+
+@utility cursor-pointer {
+  cursor: var(--cursor-pointer, pointer);
+}
+
+@utility cursor-default {
+  cursor: var(--cursor-arrow, default);
+}
+
+/* --------------------------------------------------------------------------
+   Coarse pointers and touch.
+
+   A touch screen has no cursor to style. More importantly, a reader running an
+   enlarged system cursor for visibility has chosen that size deliberately, and
+   a 24px image would quietly undo it — so the custom drawings are only ever
+   applied where the pointer is fine and hover is real. Everything falls back
+   to the keyword that was the second half of each value anyway.
+   -------------------------------------------------------------------------- */
+
+@media (hover: none), (pointer: coarse) {
+  :root {
+    --cursor-arrow: default;
+    --cursor-pointer: pointer;
+  }
+}
+
+/* iOS zooms the page when a focused control is under 16px. `@layer base` on
+   purpose: for `!important`, an earlier layer beats the `!text-sm` utilities. */
+@layer base {
+  @media (max-width: 639px) {
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    select,
+    textarea {
+      font-size: 1rem !important;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   shadcn token names, as aliases of the palette every profile already defines.
+
+   `src/ui/` writes components with shadcn's variant API, and shadcn's own
+   components read these names. Nothing here is a new colour: each one is a
+   `var()` of a contract token (`pnpm test:palette` guarantees all of them exist
+   in every profile), so the dark theme, which redeclares `--color-*` on this
+   same element, carries through.
+
+   Plain `:root`, not `@theme`: these are derived names, not palette entries,
+   so they stay out of the block `check-palette` holds to `palette.ts`. A real
+   shadcn drop-in turns them into utilities with
+   `@theme inline { --color-primary: var(--primary); }` in the profile.
+   -------------------------------------------------------------------------- */
+
+:root {
+  --background: var(--color-void);
+  --foreground: var(--color-ink);
+  --card: var(--color-hull);
+  --popover: var(--color-hull);
+  --primary: var(--color-amber);
+  /* Text on the accent is the page ground, as in the dark `.btn-primary`. The
+     light `.btn-primary` is #fff, which no contract token can express. */
+  --primary-foreground: var(--color-void);
+  --secondary: var(--color-hull-2);
+  --muted: var(--color-hull-2);
+  --muted-foreground: var(--color-ink-faint);
+  --destructive: var(--color-caution);
+  --border: var(--color-line);
+  --input: var(--color-line-bright);
+  --ring: var(--color-amber);
+  /* Square corners, decided once in each profile's `.btn` and `.field`. */
+  --radius: 0;
+}

@@ -1,0 +1,65 @@
+---
+/**
+ * One post in a list. The whole block opens the post; the category and tag
+ * links sit above that and open the index filtered to them.
+ *
+ * The `data-*` attributes are what the index's filter reads.
+ */
+import T from '@core/components/T.astro';
+import { ts } from '@lib/i18n';
+import type { PublicPost } from '@lib/blog/types';
+import { baseLocale } from '../data/locales';
+import { fill, formatDate, ui } from '../data/ui';
+
+export interface Props {
+  post: PublicPost;
+  heading?: 'h2' | 'h3';
+}
+const { post, heading: Heading = 'h2' } = Astro.props;
+
+const terms = [
+  ...(post.category ? [{ key: 'category', value: post.category, label: post.category }] : []),
+  ...post.tags.map((tag) => ({ key: 'tag', value: tag, label: `#${tag}` })),
+];
+---
+
+<article
+  class="block-link flex flex-col p-5 sm:p-6"
+  data-post
+  data-search={[post.title, post.description, post.category, post.series, ...post.tags].join(' ').toLowerCase()}
+  data-category={post.category}
+  data-tag={post.tags.join('|')}
+  data-series={post.series ?? ''}
+>
+  <p class="readout flex flex-wrap gap-x-4 text-sm text-ink-faint">
+    <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+    <span>{fill(ts(ui.blog.readingTime, baseLocale), { n: post.readingMinutes })}</span>
+    {
+      post.series && (
+        <span>
+          <T text={ui.blog.series} />: {post.series}
+        </span>
+      )
+    }
+  </p>
+  <Heading class="mt-2 text-lead">
+    <a href={`/blog/${post.slug}`} class="after:absolute after:inset-0">{post.title}</a>
+  </Heading>
+  <p class="mt-2 max-w-[68ch] text-ink-dim">{post.description}</p>
+  {
+    terms.length > 0 && (
+      <ul class="relative z-10 mt-2 -mb-2 flex w-fit flex-wrap gap-x-4">
+        {terms.map(({ key, value, label }) => (
+          <li>
+            <a
+              href={`/blog?${key}=${encodeURIComponent(value)}`}
+              class="flex min-h-10 min-w-10 items-center text-sm text-amber underline-offset-4 hover:underline"
+            >
+              {label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</article>

@@ -1,0 +1,43 @@
+{
+  "home": [
+    {
+      "block": "hero"
+    },
+    {
+      "block": "intro"
+    },
+    {
+      "block": "stats"
+    },
+    {
+      "block": "cards",
+      "source": "events",
+      "fields": {
+        "date": "year"
+      }
+    },
+    {
+      "block": "work"
+    },
+    {
+      "block": "skills"
+    },
+    {
+      "block": "contact"
+    }
+  ],
+  "experience": [
+    {
+      "block": "work"
+    },
+    {
+      "block": "practices"
+    },
+    {
+      "block": "education"
+    },
+    {
+      "block": "references"
+    }
+  ]
+}

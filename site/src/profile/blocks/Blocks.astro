@@ -1,0 +1,101 @@
+---
+/**
+ * Draws one page's sections from `instance/layout.json`.
+ *
+ * The fixed blocks are the site's own components. Data blocks draw a
+ * collection. `custom` draws a component from `instance/blocks/`, for what no
+ * block here can show.
+ */
+import Hero from '../components/Hero.astro';
+import Intro from '../components/Intro.astro';
+import Proof from '../components/Proof.astro';
+import Section from '../components/Section.astro';
+import Stack from '../components/Stack.astro';
+import FeaturedProjects from '../components/FeaturedProjects.astro';
+import SystemDiagram from '../components/SystemDiagram.astro';
+import Contact from '../components/Contact.astro';
+import Work from '../components/Work.astro';
+import Practice from '../components/Practice.astro';
+import Certs from '../components/Certs.astro';
+import Testimonials from '../components/Testimonials.astro';
+import DataBlock from './DataBlock.astro';
+import Chart from './Chart.astro';
+import { hasData, sectionId } from '../data/layout';
+import { ui } from '../data/ui';
+import type { LayoutSection } from '../data/schema';
+import type { SiteContent } from '../data/types';
+
+export interface Props {
+  sections: LayoutSection[];
+  content: SiteContent;
+  /** Give the first titled section the page's h1. */
+  headed?: boolean;
+}
+const { sections, content, headed = false } = Astro.props;
+
+const own = import.meta.glob('@instance/blocks/*.astro', { eager: true }) as Record<string, { default: any }>;
+function customBlock(name: string) {
+  const found = Object.entries(own).find(([path]) => path.endsWith(`/${name}.astro`));
+  if (!found) throw new Error(`layout.json names the custom block "${name}", but instance/blocks/${name}.astro does not exist.`);
+  return found[1].default;
+}
+
+const headings = {
+  projects: ui.sections.featured,
+  diagram: ui.sections.systems,
+  skills: ui.sections.stack,
+  contact: ui.sections.contact,
+  work: ui.sections.work,
+  practices: ui.sections.practice,
+  education: ui.sections.certs,
+  references: ui.sections.testimonials,
+} as const;
+
+const charts = ['bars', 'line', 'matrix'];
+const bare = ['hero', 'intro', 'stats'];
+
+const shown = sections.filter((section) => hasData(section, content));
+const firstTitled = shown.findIndex((section) => !bare.includes(section.block));
+
+const rows = shown.map((section, index) => {
+  const fixed = headings[section.block as keyof typeof headings];
+  const collection = section.source ? content.collections?.[section.source] : undefined;
+  return {
+    section,
+    collection,
+    id: sectionId(section),
+    title: section.title ?? fixed?.title ?? collection?.label ?? '',
+    lead: section.lead ?? fixed?.lead,
+    h1: headed && index === firstTitled,
+    Custom: section.block === 'custom' ? customBlock(section.component!) : undefined,
+  };
+});
+const { profile, projects, systems, stackGroups, employment, practices, certifications, education, achievements, testimonials, stats } = content;
+---
+
+{
+  rows.map(({ section, collection, id, title, lead, h1, Custom }) =>
+    section.block === 'hero' ? (
+      <Hero content={content} />
+    ) : section.block === 'intro' ? (
+      <Intro profile={profile} />
+    ) : section.block === 'stats' ? (
+      <Proof stats={stats} />
+    ) : (
+      <Section id={id} title={title} lead={lead} snap={false} h1={h1} feature={section.block === 'diagram'}>
+        {section.block === 'projects' && <FeaturedProjects projects={projects.filter((project) => project.status === 'live')} />}
+        {section.block === 'diagram' && <SystemDiagram system={systems[0]!} />}
+        {section.block === 'skills' && <Stack groups={stackGroups} />}
+        {section.block === 'contact' && <Contact profile={profile} />}
+        {section.block === 'work' && <Work employment={employment} />}
+        {section.block === 'practices' && <Practice practices={practices} languages={profile.languagesSpoken} />}
+        {section.block === 'education' && <Certs certifications={certifications} education={education} achievements={achievements} />}
+        {section.block === 'references' && <Testimonials testimonials={testimonials} />}
+        {(section.block === 'text' || section.block === 'quote') && <DataBlock section={section} />}
+        {collection && !charts.includes(section.block) && <DataBlock section={section} collection={collection} />}
+        {collection && charts.includes(section.block) && <Chart section={section} collection={collection} />}
+        {Custom && <Custom content={content} section={section} />}
+      </Section>
+    ),
+  )
+}

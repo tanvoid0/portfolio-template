@@ -1,0 +1,32 @@
+# build output
+dist/
+.astro/
+.vercel/
+
+# dependencies
+node_modules/
+
+# local KV store used only in `astro dev` — may contain private data
+.data/
+
+# secrets
+.env
+.env.*
+!.env.example
+
+# local tooling
+.claude/
+
+# os
+.DS_Store
+*.log
+npm-debug.log*
+JOB/
+
+# A dashboard session cookie, if one was dropped beside the run doc.
+JOB/session.env
+
+# The screening corpus. 42MB of generated JSONL, deterministic from the seed,
+# so `pnpm corpus:screen --out ./corpus --synthetic 3000` rebuilds it byte for
+# byte. bench/ stays in the repo because the scores are the record.
+corpus/

@@ -1,0 +1,81 @@
+# Reserved for private files of your own. The guard refuses them too.
+instance/private/
+
+# Written from instance/settings.json at every build.
+site/src/profile/styles/look.css
+
+# build output
+dist/
+.astro/
+.vercel
+
+# dependencies
+node_modules/
+
+# local KV store used only in `astro dev` — may contain private data
+.data/
+
+# secrets. `.vercel` above and `.env*` here are written exactly as `vercel link`
+# looks for them, or it appends its own and the example file stops being tracked.
+.env
+.env*
+!.env.example
+
+# local tooling. The CONTENTS are ignored rather than the directory itself —
+# git will not descend into an excluded directory, so `.claude/` on its own
+# would make the negation below impossible. `**/` keeps any nested
+# `.claude/` ignored too, since only this one is re-included by path.
+**/.claude/*
+# Project knowledge, not local state: the skills describe this repo's own API,
+# and the agents are the roles the job hunt is run by. Both belong to the
+# repository rather than to one machine.
+!/.claude/skills/
+!/.claude/agents/
+!/.claude/launch.json
+
+# source material for writing the site, never part of it
+JOB/
+# CVs carry phone numbers and referees' contact details — read them, don't
+# commit them.
+cv.pdf
+*/cv.pdf
+
+# os
+.DS_Store
+*.log
+npm-debug.log*
+
+
+# critique notes written by a local design skill: working notes about the
+# site, not part of it.
+.impeccable/
+
+# Backups taken before a migration. These hold the WHOLE private record —
+# address, date of birth, telephone, salary expectation — in plain text, so
+# they must never reach the repository. Keep them, or delete them once the
+# migration they guarded is known good; do not commit them.
+backup-before-split-*.json
+*/backup-before-split-*.json
+
+# A backup downloaded from the dashboard: the private record and the link hashes.
+portfolio-backup*.json
+
+# Documents about a person: CVs, certificates, exports. Anything meant to be
+# public goes in instance/public/.
+*.pdf
+*.doc
+*.docx
+*.rtf
+*.odt
+*.pages
+*cv*.txt
+*CV*.txt
+*resume*.txt
+*Resume*.txt
+*LinkedInDataExport*
+*.csv
+!instance/public/**/*.csv
+!instance/public/**/*.pdf
+
+# `pnpm shoot` pictures. The dashboard ones name who your links were sent to.
+docs/screenshots/

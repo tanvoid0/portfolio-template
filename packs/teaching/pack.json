@@ -1,0 +1,94 @@
+{
+  "label": "Teaching and education",
+  "look": "editorial",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "cards",
+        "source": "teaching"
+      },
+      {
+        "block": "work"
+      },
+      {
+        "block": "skills"
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "timeline",
+        "source": "training"
+      },
+      {
+        "block": "practices"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "teaching": {
+      "label": "What I teach",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Subject or course",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "Who and how",
+          "type": "text"
+        },
+        {
+          "key": "level",
+          "label": "Age or level",
+          "type": "text"
+        }
+      ],
+      "items": []
+    },
+    "training": {
+      "label": "Training",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Course",
+          "type": "text"
+        },
+        {
+          "key": "provider",
+          "label": "Provider",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "Which subjects, ages or levels do you teach?",
+    "Which training have you done recently?",
+    "Never name a pupil or student."
+  ]
+}

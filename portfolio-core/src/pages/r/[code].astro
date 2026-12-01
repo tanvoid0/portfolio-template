@@ -1,0 +1,355 @@
+---
+/**
+ * Link redemption.
+ *
+ * This is the only place an access token ever appears in a URL, and it appears
+ * exactly once: the token is exchanged for a signed session cookie and the
+ * browser is sent on to `/access`. Because the token rides in a path segment
+ * rather than a `#fragment`, it survives the link rewriting and copy-paste
+ * mangling that corporate mail filters inflict.
+ *
+ * This page only ever *reads* the token. Redeeming it takes a form submission
+ * to `/api/open`, because mail security scanners fetch every link in a message
+ * before the recipient sees it — on a GET, a one-view link would arrive already
+ * spent. It is also where the recipient is told what the cookie is for, before
+ * anything is set.
+ *
+ * Links issued with email verification stop here and ask for a code first.
+ */
+import Base from '@profile/layouts/Base.astro';
+import Icon from '@profile/components/Icon.astro';
+import T from '../../components/T.astro';
+import Alert from '../../ui/Alert.astro';
+import { button } from '../../ui/button';
+import { eachLocale, ts, type L10n } from '../../lib/i18n';
+import { strings, fill } from '../../lib/strings';
+import { baseLocale, locales } from '@profile/data/locales';
+import { getSiteContent } from '../../lib/content';
+import { clientId } from '../../lib/http';
+import { rateLimit, LIMITS } from '../../lib/rate-limit';
+import { checkToken, appendAccessLog, coarseAgent } from '../../lib/tokens';
+import { CODE_TTL_MINUTES } from '../../lib/grant';
+import { mailConfigured } from '../../lib/mail';
+
+export const prerender = false;
+
+/* The record, not the bundled fallback: a wrong contact address here is a
+   recruiter mailing nowhere. getSiteContent already falls back to
+   defaultContent when the database is unreachable. */
+const { profile } = await getSiteContent();
+const code = Astro.params.code ?? '';
+const request = Astro.request;
+
+const copy = strings.redeem;
+
+const DENIED: Record<string, L10n> = {
+  expired: copy.expired,
+  revoked: copy.revoked,
+  exhausted: copy.exhausted,
+  unknown: copy.unknown,
+};
+
+let denied: L10n | null = null;
+/** Set when the link is valid but the recipient still has to prove their address. */
+let verify: { hint: string } | null = null;
+/** Set when the link is ready to open on a click. */
+let confirm: { label: string; organisation: string } | null = null;
+
+const limit = await rateLimit('access', clientId(request), LIMITS.access);
+
+if (!limit.allowed) {
+  denied = copy.rateLimited;
+} else if (code.length < 16 || code.length > 200) {
+  denied = DENIED.unknown!;
+} else {
+  const result = await checkToken(code);
+
+  if (result.status !== 'granted') {
+    denied = DENIED[result.status]!;
+    // Not for a code nobody issued: those are free to make and would push real openings out of the log.
+    if (result.token) {
+      await appendAccessLog({
+        at: new Date().toISOString(),
+        tokenId: result.token.id,
+        label: result.token.label,
+        outcome: result.status,
+        agent: coarseAgent(request.headers.get('user-agent')),
+        country: request.headers.get('x-vercel-ip-country') || 'unknown',
+      });
+    }
+  } else if (result.token.requireEmail) {
+    // Fail closed. A link issued as verified must never quietly downgrade to an
+    // open bearer link because the mail credentials are missing.
+    if (!mailConfigured() || !result.token.recipientEmail) {
+      denied = copy.verificationUnavailable;
+    } else {
+      const [user, domain] = result.token.recipientEmail.split('@');
+      verify = { hint: `${(user ?? '').slice(0, 2)}${'•'.repeat(Math.max(1, (user ?? '').length - 2))}@${domain ?? ''}` };
+    }
+  } else {
+    confirm = { label: result.token.label, organisation: result.token.organisation };
+  }
+}
+
+// Nothing here is cacheable, and none of it should ever be indexed.
+Astro.response.headers.set('Cache-Control', 'no-store');
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+
+/* One anchor per language, because an href holds a single subject line. */
+const requestHref = eachLocale(
+  locales,
+  (locale) =>
+    `mailto:${profile.email}?subject=${encodeURIComponent(ts(strings.access.requestSubject, locale.code))}`,
+);
+---
+
+<Base
+  title={ts(copy.title, baseLocale)}
+  description={ts(strings.access.description, baseLocale)}
+  noindex
+  ogImagePath="/og-record.png"
+  ogImageAlt={`${profile.name}, private professional record, access by issued link only`}
+>
+  <main id="main" class="grid min-h-screen place-items-center px-5 py-12">
+    <div class="w-full max-w-lg">
+      <div class="mb-8 flex flex-col items-center text-center">
+        <span class="grid size-14 place-items-center border border-line-bright bg-hull-2 text-amber">
+          <Icon name="key" size={26} />
+        </span>
+        <T
+          as="h1"
+          text={denied ? copy.headingDenied : confirm ? copy.headingOpen : copy.headingVerify}
+          class="display-lg mt-6 text-ink"
+        />
+        <T
+          as="p"
+          text={eachLocale(locales, (l) => fill(ts(copy.subtitle, l.code), { name: profile.name }))}
+          class="placard mt-2"
+        />
+      </div>
+
+      {
+        denied ? (
+          <div class="panel brackets p-8">
+            <T as="p" text={denied} class="leading-relaxed text-ink-dim" />
+            <div class="mt-6 flex flex-wrap gap-3">
+              {locales.map((locale) => (
+                <a
+                  href={requestHref[locale.code]}
+                  data-l={locales.length > 1 ? locale.code : undefined}
+                  class={button({ variant: 'primary' })}
+                >
+                  <Icon name="mail" size={15} />
+                  <T text={strings.access.requestNewLink} />
+                </a>
+              ))}
+              <a href="/" class={button()}>
+                <T text={strings.access.viewPublic} />
+              </a>
+            </div>
+            <p class="mt-5 text-xs leading-relaxed text-ink-faint">
+              {locales.map((locale) => {
+                const [before, after] = ts(strings.access.mailtoFallback, locale.code).split('{email}');
+                return (
+                  <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                    {before}
+                    <span class="readout select-all text-ink-dim">{profile.email}</span>
+                    {after}
+                  </span>
+                );
+              })}
+            </p>
+          </div>
+        ) : confirm ? (
+          <form method="POST" action="/api/open" class="panel rivets p-8">
+            <input type="hidden" name="link" value={code} />
+
+            <p class="leading-relaxed text-ink-dim">
+              {locales.map((locale) => {
+                const [before, after] = ts(copy.issuedTo, locale.code).split('{org}');
+                return (
+                  <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                    {before}
+                    <span class="text-amber">{confirm!.organisation || confirm!.label}</span>
+                    {after}
+                  </span>
+                );
+              })}
+            </p>
+
+            <div class="mt-6 flex gap-3 border border-line bg-void/60 p-4">
+              <span class="mt-0.5 shrink-0 text-ink-faint">
+                <Icon name="lock" size={16} />
+              </span>
+              <p class="text-xs leading-relaxed text-ink-dim">
+                {locales.map((locale) => {
+                  const [before, after] = ts(copy.cookieOpen, locale.code).split('{privacy}');
+                  return (
+                    <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                      {before}
+                      <a href="/privacy" class="text-amber underline underline-offset-2">
+                        {ts(strings.privacyNotice, locale.code)}
+                      </a>
+                      {after}
+                    </span>
+                  );
+                })}
+              </p>
+            </div>
+
+            <button type="submit" class={button({ variant: 'primary', class: 'mt-6 w-full' })}>
+              <Icon name="key" size={15} />
+              <T text={copy.openCta} />
+            </button>
+
+            <T as="p" text={copy.notExpecting} class="mt-5 text-xs leading-relaxed text-ink-faint" />
+          </form>
+        ) : (
+          <form data-verify-form class="panel rivets p-8" data-code={code}>
+            <T
+              as="p"
+              text={eachLocale(locales, (l) =>
+                fill(ts(copy.verifyLead, l.code), { minutes: CODE_TTL_MINUTES }),
+              )}
+              class="leading-relaxed text-ink-dim"
+            />
+            <p class="readout mt-3 text-sm text-amber">{verify?.hint}</p>
+
+            <T as="label" text={copy.emailLabel} class="placard mt-6 block" for="vf-email" />
+            <input
+              id="vf-email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              class="field mt-2"
+              placeholder="you@agency.com"
+            />
+
+            <div data-code-step hidden>
+              <T as="label" text={copy.codeLabel} class="placard mt-4 block" for="vf-code" />
+              <input
+                id="vf-code"
+                name="code"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+                pattern="[0-9]{6}"
+                maxlength="6"
+                class="field readout mt-2 !tracking-[0.4em]"
+                placeholder="000000"
+              />
+            </div>
+
+            <Alert data-verify-error hidden class="mt-4" />
+
+            <div class="mt-6 flex gap-3 border border-line bg-void/60 p-4">
+              <span class="mt-0.5 shrink-0 text-ink-faint">
+                <Icon name="lock" size={16} />
+              </span>
+              <p class="text-xs leading-relaxed text-ink-dim">
+                {locales.map((locale) => {
+                  const [before, after] = ts(copy.cookieVerify, locale.code).split('{privacy}');
+                  return (
+                    <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                      {before}
+                      <a href="/privacy" class="text-amber underline underline-offset-2">
+                        {ts(strings.privacyNotice, locale.code)}
+                      </a>
+                      {after}
+                    </span>
+                  );
+                })}
+              </p>
+            </div>
+
+            <button type="submit" data-verify-submit class={button({ variant: 'primary', class: 'mt-6 w-full' })}>
+              <Icon name="mail" size={15} />
+              <T text={copy.sendCode} />
+            </button>
+
+            <p class="mt-5 text-xs leading-relaxed text-ink-faint">
+              {locales.map((locale) => {
+                const [before, after] = ts(copy.notYourAddress, locale.code).split('{email}');
+                return (
+                  <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                    {before}
+                    <span class="readout select-all text-ink-dim">{profile.email}</span>
+                    {after}
+                  </span>
+                );
+              })}
+            </p>
+          </form>
+        )
+      }
+    </div>
+  </main>
+
+  <script>
+    import { setText } from '../../scripts/tnode';
+    import { strings } from '../../lib/strings';
+    import { locales } from '@profile/data/locales';
+
+    const copy = strings.redeem;
+    const form = document.querySelector<HTMLFormElement>('[data-verify-form]');
+
+    if (form) {
+      const errorNode = form.querySelector<HTMLElement>('[data-verify-error]')!;
+      const codeStep = form.querySelector<HTMLElement>('[data-code-step]')!;
+      const codeInput = form.querySelector<HTMLInputElement>('#vf-code')!;
+      const emailInput = form.querySelector<HTMLInputElement>('#vf-email')!;
+      const submit = form.querySelector<HTMLButtonElement>('[data-verify-submit]')!;
+      const linkCode = form.dataset.code!;
+
+      let stage: 'email' | 'code' = 'email';
+
+      /** Takes either one of our localised strings or a plain server message. */
+      function showError(message: Parameters<typeof setText>[1]) {
+        setText(errorNode, message, locales);
+        errorNode.hidden = false;
+      }
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        errorNode.hidden = true;
+        submit.disabled = true;
+
+        try {
+          const res = await fetch('/api/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            cache: 'no-store',
+            body: JSON.stringify({
+              link: linkCode,
+              email: emailInput.value,
+              code: stage === 'code' ? codeInput.value : undefined,
+            }),
+          });
+          const payload = await res.json().catch(() => null);
+
+          if (!payload?.ok) {
+            showError(payload?.error ?? copy.genericError);
+            return;
+          }
+
+          if (payload.sent) {
+            stage = 'code';
+            codeStep.hidden = false;
+            emailInput.readOnly = true;
+            setText(submit, copy.openRecord, locales);
+            codeInput.focus();
+            return;
+          }
+
+          if (payload.redirect) {
+            window.location.replace(payload.redirect);
+          }
+        } catch {
+          showError(copy.verifyUnreachable);
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    }
+  </script>
+</Base>

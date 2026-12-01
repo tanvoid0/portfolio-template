@@ -1,0 +1,22 @@
+{
+  "name": "portfolio-template",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "dev": "pnpm -C site dev",
+    "build": "pnpm -C site build",
+    "check": "pnpm -C site check",
+    "test": "pnpm -C site test",
+    "portfolio": "pnpm -C site --silent portfolio",
+    "gen:images": "pnpm -C site gen:images",
+    "sync:showcase": "pnpm -C site sync:showcase",
+    "setup:secrets": "pnpm -C site setup:secrets",
+    "deploy:env": "pnpm -C site --silent deploy:env",
+    "jobs": "pnpm -C site --silent jobs",
+    "guard": "node scripts/guard.mjs"
+  },
+  "engines": {
+    "node": ">=22.23.4 <25"
+  },
+  "packageManager": "pnpm@11.17.0"
+}

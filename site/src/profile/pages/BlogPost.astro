@@ -1,0 +1,154 @@
+---
+/**
+ * One published post. Only the published copy is ever read, so a slug that is
+ * unknown, or known but not published, is the site's 404.
+ *
+ * `html` is what `@lib/blog/render` stored at publish: raw HTML in the source is
+ * already escaped there, which is what makes `set:html` safe here.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import PostToc from '../components/PostToc.astro';
+import SeriesNav from '../components/SeriesNav.astro';
+import RelatedPosts from '../components/RelatedPosts.astro';
+import T from '@core/components/T.astro';
+import { ts } from '@lib/i18n';
+import { publicPosts } from '@lib/blog/store';
+import { getMedia, mediaPath } from '@lib/blog/media';
+import { postSeo } from '@lib/blog/seo';
+import { baseLocale } from '../data/locales';
+import { fill, formatDate, ui } from '../data/ui';
+import { publishedProfile } from '@lib/content';
+
+export const prerender = false;
+
+const posts = await publicPosts();
+const post = posts.find((candidate) => candidate.slug === Astro.params.slug);
+if (!post) return new Response(null, { status: 404 });
+
+const profile = await publishedProfile();
+const en = (value: unknown) => ts(value as never, baseLocale);
+
+const cover = post.cover ? await getMedia(post.cover.mediaId) : null;
+const coverPath = cover ? mediaPath(cover) : undefined;
+const seo = postSeo(post, { siteUrl: Astro.site!.href, author: profile.name }, coverPath);
+
+const toc = post.toc.filter((entry) => entry.depth === 2 || entry.depth === 3);
+const contents = toc.length > 1;
+const updated = formatDate(post.updatedAt) !== formatDate(post.publishedAt);
+const link = 'text-amber underline-offset-4 hover:underline';
+---
+
+<Base
+  {...seo}
+  rss
+  profile={profile}
+  ogImagePath={coverPath}
+  ogImageAlt={cover ? post.cover!.alt || post.title : undefined}
+  ogImageSize={cover ? { width: cover.width, height: cover.height } : undefined}
+  article={{
+    publishedTime: post.publishedAt,
+    modifiedTime: post.updatedAt,
+    section: post.category || undefined,
+    tags: post.tags,
+  }}
+>
+  <Header name={profile.name} />
+
+  <main id="main" class="pt-16">
+    <div class="mx-auto max-w-[1200px] px-5 py-10 sm:px-8 sm:py-16 lg:grid lg:grid-cols-[minmax(0,1fr)_16rem] lg:gap-12">
+      <article class="min-w-0 max-w-[68ch]" data-copy={en(ui.blog.copy)} data-copied={en(ui.blog.copied)} data-failed={en(ui.blog.copyFailed)}>
+        <p>
+          <a href="/blog" class={`inline-flex min-h-10 items-center ${link}`}>
+            <T text={ui.blog.all} />
+          </a>
+        </p>
+        <h1 class="display-lg mt-3 wrap-break-word">{post.title}</h1>
+        <p class="mt-4 text-lead text-ink-dim">{post.description}</p>
+        <p class="readout mt-5 flex flex-wrap gap-x-4 text-sm text-ink-faint">
+          <time datetime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+          {updated && <span>{fill(en(ui.blog.updated), { date: formatDate(post.updatedAt) })}</span>}
+          <span>{fill(en(ui.blog.readingTime), { n: post.readingMinutes })}</span>
+          {/* Filled by the footer's counting request, since this page is cached. */}
+          <span class="tabular-nums" data-post-views data-tpl={en(ui.blog.views)} hidden></span>
+        </p>
+        {
+          (post.category || post.tags.length > 0) && (
+            <ul class="flex flex-wrap gap-x-4">
+              {post.category && (
+                <li>
+                  <a href={`/blog?category=${encodeURIComponent(post.category)}`} class={`flex min-h-10 items-center text-sm ${link}`}>
+                    {post.category}
+                  </a>
+                </li>
+              )}
+              {post.tags.map((tag) => (
+                <li>
+                  <a href={`/blog?tag=${encodeURIComponent(tag)}`} class={`flex min-h-10 items-center text-sm ${link}`}>
+                    #{tag}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        {
+          cover && (
+            <img
+              src={coverPath}
+              alt={post.cover!.alt}
+              width={cover.width}
+              height={cover.height}
+              class="mt-6 h-auto w-full outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
+            />
+          )
+        }
+        {contents && <PostToc toc={toc} variant="fold" />}
+
+        <div class="prose mt-10" set:html={post.html} />
+
+        {post.series && <SeriesNav post={post} all={posts} />}
+        <RelatedPosts post={post} all={posts} />
+      </article>
+
+      {
+        contents && (
+          <div class="hidden lg:block">
+            <PostToc toc={toc} variant="side" />
+          </div>
+        )
+      }
+    </div>
+  </main>
+
+  <Footer profile={profile} />
+</Base>
+
+<script>
+  /* A copy button on every code block, added here because without a script it
+     could do nothing. */
+  const article = document.querySelector<HTMLElement>('article[data-copy]');
+  const words = article?.dataset;
+  for (const pre of article?.querySelectorAll<HTMLElement>('.prose pre') ?? []) {
+    const wrap = document.createElement('div');
+    wrap.className = 'code-block';
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy';
+    button.textContent = words!.copy!;
+    button.setAttribute('aria-live', 'polite');
+    let reset = 0;
+    button.addEventListener('click', async () => {
+      const done = await navigator.clipboard.writeText(pre.textContent ?? '').then(
+        () => words!.copied!,
+        () => words!.failed!,
+      );
+      button.textContent = done;
+      clearTimeout(reset);
+      reset = window.setTimeout(() => (button.textContent = words!.copy!), 2000);
+    });
+    pre.replaceWith(wrap);
+    wrap.append(button, pre);
+  }
+</script>

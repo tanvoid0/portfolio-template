@@ -1,0 +1,27 @@
+---
+/**
+ * The private record: what an access link releases, and nothing else.
+ *
+ * Every control on this screen is built at run time from the profile's own
+ * field definitions, which is why the markup here is one empty container.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Private record" active="record">
+  <PageHeader title="Private record">
+    Only ever released through an access link, and only within its scopes.
+    <button slot="actions" type="button" data-save-record class={button({ variant: 'primary' })}>Save record</button>
+  </PageHeader>
+
+  <div data-record-editor class="space-y-8"></div>
+
+  <script>
+    import { initRecord } from '@core/scripts/dashboard/record';
+    initRecord();
+  </script>
+</DashboardShell>

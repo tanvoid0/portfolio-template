@@ -1,0 +1,28 @@
+{
+  "name": "Alex Sample, Events Coordinator",
+  "short_name": "A. Sample",
+  "description": "I run events that feel unhurried to the people attending them. Concerts, markets and community days, with one running order, a clear briefing and a plan for rain.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#dfdedb",
+  "theme_color": "#dfdedb",
+  "icons": [
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+---
+/**
+ * One technology chip: devicon logo (when one exists) plus the label. Every
+ * list of tools on the site renders through this, so the logo treatment does
+ * not drift between pages. Pass `class` for the chip's own surface and size.
+ */
+import { techLogo } from '../data/devicons';
+
+export interface Props {
+  name: string;
+  class?: string;
+}
+const { name, class: className = 'bg-hull-2 px-2.5 py-1 text-sm text-ink-dim' } = Astro.props;
+const svg = techLogo(name);
+---
+
+<span class:list={['inline-flex items-center gap-1.5', className]}>
+  {svg && <span class="size-3.5 shrink-0 *:size-full" set:html={svg} />}
+  {name}
+</span>

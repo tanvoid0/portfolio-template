@@ -1,0 +1,17 @@
+---
+/**
+ * A new Cover letter, for an application that does not exist yet.
+ *
+ * Prerendered, because nothing here depends on the record: the form starts
+ * empty, and Save is what gives it an id and with it a URL of its own at
+ * `/dashboard/letter/{id}`.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import DocumentScreen from '@core/components/DocumentScreen.astro';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Cover letter" active="cv">
+  <DocumentScreen kind="letter" />
+</DashboardShell>

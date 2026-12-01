@@ -1,0 +1,68 @@
+---
+/**
+ * The shared screenshot strip, wearing this site's chrome.
+ *
+ * `@core/components/Gallery.astro` owns the behaviour — the snap points, the
+ * arrows, the marks, the keyboard — and has no opinion about how any of it
+ * looks. This file is the opinion: hairline borders on the void, a `.placard`
+ * caption, and amber for the slide you are on. It exists so the class strings
+ * live in one place rather than at every call site, and so the day this site's
+ * palette changes, the gallery changes with it.
+ *
+ * Every prop is passed straight through.
+ */
+import Core from '@core/components/Gallery.astro';
+import { ui } from '../data/ui';
+import { devicesFor } from '../data/device';
+import type { Project } from '../data/types';
+
+export interface Props {
+  shots: NonNullable<Project['screenshots']>;
+  /** What the shots are of. It decides phone or window frames; see `data/device.ts`. */
+  project?: Pick<Project, 'slug' | 'stack'> & { assetPrefix?: string };
+  /** The release's asset platforms, when the caller has them. */
+  assetPlatforms?: readonly string[];
+  /** No border or caption rule: for a slot that already has its own surface. */
+  bare?: boolean;
+  height?: string;
+  maxHeight?: string;
+  class?: string;
+}
+
+const { shots, project, assetPlatforms, bare, height, maxHeight, class: className } = Astro.props;
+
+/* Without a project there is nothing to read a platform from and the strip is
+   the plain one, as before. */
+const framed = project ? await devicesFor(project, shots, assetPlatforms) : shots;
+
+const control =
+  'border border-line bg-hull-2 p-2 text-ink-dim transition-colors hover:border-line-bright hover:text-ink disabled:opacity-35 disabled:hover:border-line disabled:hover:text-ink-dim';
+---
+
+<Core
+  shots={framed}
+  height={height}
+  maxHeight={maxHeight}
+  class={className}
+  labels={ui.gallery}
+  classes={{
+    frame: bare ? '' : 'border border-line bg-void',
+    caption: bare ? 'placard px-1 pt-2 text-center' : 'placard border-t border-line px-4 py-2',
+    control,
+    marks: 'gap-1',
+    mark: 'flex h-9 w-6 items-center',
+    /* Hover thickens the mark rather than recolouring it, so it cannot argue
+       with the colour that means "this one". */
+    markBar: 'block h-0.5 w-full transition-all group-hover:h-1',
+    markOn: 'bg-amber',
+    markOff: 'bg-line',
+    counter: 'readout text-[0.7rem] text-ink-faint',
+    /* Hardware is dark in both themes, so the bezel is a fixed colour rather
+       than a token that would turn white in the light one. */
+    phone: 'rounded-[1.75rem] border border-white/15 bg-[#0b0c0e] p-[0.4rem] shadow-[0_18px_40px_-18px_rgb(0_0_0/0.6)]',
+    phoneScreen: 'rounded-[1.35rem]',
+    window: 'border border-line-bright bg-hull shadow-[0_18px_40px_-18px_rgb(0_0_0/0.5)]',
+    windowBar: 'h-7 border-b border-line bg-hull-2 px-3',
+    windowDot: 'block size-2 rounded-full bg-line-bright',
+  }}
+/>

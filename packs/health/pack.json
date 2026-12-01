@@ -1,0 +1,94 @@
+{
+  "label": "Health and care",
+  "look": "clean",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "work"
+      },
+      {
+        "block": "table",
+        "source": "registrations"
+      },
+      {
+        "block": "skills"
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "timeline",
+        "source": "training"
+      },
+      {
+        "block": "practices"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "registrations": {
+      "label": "Professional registration",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Registration",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Held with",
+          "type": "text"
+        },
+        {
+          "key": "since",
+          "label": "Since",
+          "type": "date"
+        }
+      ],
+      "items": []
+    },
+    "training": {
+      "label": "Training",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Course",
+          "type": "text"
+        },
+        {
+          "key": "provider",
+          "label": "Provider",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "Which professional registration do you hold, and with which body? Do not give your registration number unless you want it public.",
+    "Which courses have you done in the last few years?",
+    "Never include anything about a patient or someone in your care."
+  ]
+}

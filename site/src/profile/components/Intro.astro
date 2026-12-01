@@ -1,0 +1,59 @@
+---
+/**
+ * Straight after the name: who they are. The four facts a recruiter screens on
+ * (location, notice, work authorisation, what they are looking for) now sit in the
+ * hero. Left, the heading; right, the record's summary in their own voice at
+ * reading size. The record may mark several phrases for
+ * emphasis; the page spends one, in weight rather than colour.
+ */
+import T from '@core/components/T.astro';
+import { t, variants, type L10n } from '@lib/i18n';
+import { locales } from '../data/locales';
+import { ui } from '../data/ui';
+import type { Profile } from '../data/types';
+
+export interface Props {
+  profile: Profile;
+}
+const { profile } = Astro.props;
+
+/** Splits a sentence around the phrases marked for emphasis. */
+function segments(sentence: string, phrases: string[]): { text: string; em: boolean }[] {
+  if (!phrases.length) return [{ text: sentence, em: false }];
+  const escaped = phrases
+    .filter(Boolean)
+    .map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .join('|');
+  return sentence
+    .split(new RegExp(`(${escaped})`, 'g'))
+    .filter(Boolean)
+    .map((piece) => ({ text: piece, em: phrases.includes(piece) }));
+}
+
+const summaryParts = variants(profile.shortSummary as L10n, locales).map((part) => ({
+  ...part,
+  segments: segments(
+    part.value,
+    ((t(profile.shortSummaryEmphasis as L10n<string[]>, part.locale?.code ?? '') ?? []) as string[]).slice(0, 1),
+  ),
+}));
+
+---
+
+<section id="about" aria-labelledby="about-heading" class="py-16 sm:py-20">
+  <div class="mx-auto grid max-w-[1200px] gap-14 px-5 sm:px-8 lg:grid-cols-12 lg:gap-8">
+    <div class="lg:col-span-5">
+      <T as="h2" id="about-heading" text={profile.availability ? ui.hero.available : ui.hero.about} class="display-lg reveal text-ink" />
+    </div>
+
+    <p class="reveal text-lead text-ink lg:col-span-6 lg:col-start-7 lg:pt-3" style="--reveal-delay: 160ms">
+      {
+        summaryParts.map((part) => (
+          <span data-l={part.locale?.code} lang={part.locale?.html}>
+            {part.segments.map((segment) => (segment.em ? <strong class="font-600">{segment.text}</strong> : segment.text))}
+          </span>
+        ))
+      }
+    </p>
+  </div>
+</section>

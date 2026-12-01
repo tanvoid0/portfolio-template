@@ -1,0 +1,13 @@
+{
+  "extends": "astro/tsconfigs/strict",
+  "compilerOptions": {
+    "strictNullChecks": true,
+    "allowJs": true,
+    // The dashboard islands are Preact. These two lines are what let `astro
+    // check` and the editor read a `.tsx` file as Preact JSX rather than React;
+    // the `@astrojs/preact` integration configures the same thing for the build.
+    // Harmless on a site that ships no island.
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  }
+}

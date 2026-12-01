@@ -1,0 +1,1001 @@
+/* Small enough to keep in one file. Follows the browser's own light/dark. */
+
+:root {
+  color-scheme: light dark;
+  --edge: color-mix(in srgb, currentColor 20%, transparent);
+  --muted: color-mix(in srgb, currentColor 62%, transparent);
+  --faint: color-mix(in srgb, currentColor 45%, transparent);
+  --sunk: color-mix(in srgb, currentColor 5%, transparent);
+  --good: color-mix(in srgb, green 55%, currentColor);
+  --bad: color-mix(in srgb, red 65%, currentColor);
+  --warn: color-mix(in srgb, orange 60%, currentColor);
+}
+
+/* A side panel is resized by the user, so nothing here fixes a width. The
+   column is the layout: only the transcript grows, everything else keeps the
+   height it needs. */
+body {
+  height: 100vh;
+  min-width: 17rem;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  font: 0.875rem/1.5 system-ui, sans-serif;
+}
+
+/* An author `display` beats the UA stylesheet's `[hidden] { display: none }`
+   whatever the specificity, and several rules below set one — which quietly
+   turned `hidden` into a no-op on the Stop button and the selection chip. */
+[hidden] {
+  display: none !important;
+}
+
+/* The sprite itself never renders; only its <use> references do. */
+.sprite {
+  display: none;
+}
+
+/* Every icon is a 16px line drawing, so the stroke is set once here rather
+   than repeated as attributes on forty paths. */
+svg:not(.sprite) {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- header --------------------------------------------------------------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex: none;
+}
+
+.brand {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--muted);
+}
+
+h1 {
+  margin: 0;
+  font-size: 0.9375rem;
+  flex: 1;
+}
+
+/* Also the recheck button: a readout saying the server is down is the one
+   place somebody will click when they have just started it again. */
+.pill {
+  width: auto;
+  flex: none;
+  cursor: pointer;
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.pill[data-tone='on'] {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+}
+
+.pill[data-tone='off'] {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
+/* --- cards ---------------------------------------------------------------- */
+
+.card {
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex: none;
+}
+
+.label {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.label.sub {
+  margin-top: 1rem;
+}
+
+.target {
+  margin: 0 0 0.625rem;
+  color: var(--muted);
+  /* A long URL must not stretch the panel. */
+  overflow-wrap: anywhere;
+}
+
+/* --- controls ------------------------------------------------------------- */
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.primary {
+  border-color: currentColor;
+  font-weight: 600;
+}
+
+.ghost {
+  font-size: 0.8125rem;
+  color: var(--muted);
+  padding: 0.375rem;
+}
+
+/* Square, and sized by its icon rather than by the column it sits in. */
+.icon {
+  width: auto;
+  flex: none;
+  padding: 0.5rem 0.625rem;
+}
+
+.switch {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  cursor: pointer;
+}
+
+.switch input {
+  width: auto;
+  margin: 0;
+  flex: none;
+}
+
+.status {
+  margin: 0 0 0.5rem;
+  flex: none;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status.error {
+  color: var(--bad);
+}
+
+/* --- chat ----------------------------------------------------------------- */
+
+/* The only thing that grows. Everything above and below it keeps its height,
+   so the composer stays put while the transcript scrolls under it. */
+.chat {
+  flex: 1;
+  min-height: 6rem;
+  overflow-y: auto;
+  padding-right: 0.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bubble {
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.625rem;
+  overflow-wrap: anywhere;
+}
+
+.bubble p {
+  margin: 0 0 0.5rem;
+}
+
+.bubble p:last-child,
+.bubble ul:last-child,
+.bubble pre:last-child {
+  margin-bottom: 0;
+}
+
+.bubble.user {
+  background: var(--sunk);
+  border: 1px solid var(--edge);
+  align-self: flex-end;
+  max-width: 90%;
+}
+
+.bubble.model {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.bubble.error {
+  border-left: 2px solid var(--bad);
+  border-radius: 0 0.375rem 0.375rem 0;
+  color: var(--bad);
+  background: none;
+}
+
+.md ul {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.md pre {
+  margin: 0 0 0.5rem;
+  padding: 0.5rem;
+  background: var(--sunk);
+  border-radius: 0.375rem;
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.md code {
+  font-size: 0.9em;
+  background: var(--sunk);
+  padding: 0 0.2em;
+  border-radius: 0.2em;
+}
+
+/* What the assistant is doing while it does it, in the transcript. Shares the
+   `.act` row below with the Activity list, which is the point: two lists of
+   things done to this browser that looked nothing alike was one too many. */
+.tools {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* --- one row of activity, wherever it appears ----------------------------- */
+
+/* Columns, in the order they answer questions: what it did, what it did it to,
+   whether it worked, how long, when. Marked as well as coloured, so the state
+   survives a colourblind reader and a mono theme. */
+.act {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+  padding: 0.1875rem 0;
+  border-top: 1px solid var(--edge);
+  font-size: 0.8125rem;
+  color: var(--faint);
+}
+
+.act:first-child {
+  border-top: 0;
+}
+
+.act > svg {
+  flex: none;
+}
+
+.act .verb {
+  font-weight: 600;
+  color: currentColor;
+  flex: none;
+}
+
+/* The one thing here allowed to be long, and the one thing that must not push
+   the clock off the end of the row. */
+.act .what {
+  flex: 1;
+  min-width: 4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.act .mark {
+  flex: none;
+}
+
+.act.ok > svg:first-child,
+.act.ok .mark {
+  color: var(--good);
+}
+
+.act.fail,
+.act.fail > svg:first-child,
+.act.fail .mark {
+  color: var(--bad);
+}
+
+.act.running > svg:first-child,
+.act.running .mark {
+  color: var(--warn);
+}
+
+/* Pushed to the end and never squeezed: the shortest thing on the row, and the
+   first thing looked for when the dashboard and the browser disagree. */
+.act .when {
+  flex: none;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What came back, on its own line under the row rather than beside it: it is a
+   block of text, and a flex row is no place for one. */
+.act .got {
+  flex: 1 0 100%;
+  margin-left: 1.375rem;
+}
+
+.act .got summary {
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.125rem 0;
+}
+
+.act .got pre {
+  margin: 0.25rem 0 0.375rem;
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.375rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.25rem;
+  background: var(--sunk);
+  font-size: 0.75rem;
+}
+
+.status-line {
+  margin: 0;
+  color: var(--faint);
+}
+
+.empty-chat {
+  color: var(--muted);
+}
+
+.empty-chat p {
+  margin: 0 0 0.625rem;
+}
+
+.chip {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  margin-bottom: 0.375rem;
+  padding: 0.3125rem 0.5rem;
+  font-size: 0.8125rem;
+  border-radius: 999px;
+  color: var(--muted);
+}
+
+/* --- the one approval card ------------------------------------------------ */
+
+.proposal {
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: 0.5rem;
+  padding: 0.625rem;
+}
+
+.proposal p {
+  margin: 0.375rem 0 0;
+}
+
+.proposal .where {
+  color: var(--faint);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.proposal ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.proposal .row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.proposal .settled {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* --- the question card ---------------------------------------------------- */
+
+/* A question is not a warning: it costs nothing to answer and nothing to
+   ignore, so it borrows the proposal's shape without its colour. */
+.ask {
+  border-color: var(--edge);
+}
+
+.ask .placard {
+  color: var(--muted);
+}
+
+.ask .question {
+  font-weight: 600;
+}
+
+.ask .options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.ask .option {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.ask .option:hover {
+  background: var(--sunk);
+}
+
+/* The base `input` rule below is written for text boxes: full width, padded, in
+   a border. A radio wearing that is a mystery control. */
+.ask .option input {
+  width: auto;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  border: 0;
+  flex: none;
+}
+
+.ask .option .what {
+  display: block;
+}
+
+.ask .option .detail {
+  display: block;
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--faint);
+}
+
+.ask .other {
+  margin-top: 0.5rem;
+}
+
+.placard {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--warn);
+}
+
+/* --- the picked selection ------------------------------------------------- */
+
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--good) 45%, transparent);
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+.selection .what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, monospace;
+}
+
+.selection button {
+  padding: 0.125rem 0.25rem;
+  border: 0;
+}
+
+/* The selector a question was asked with, under the question. Newlines are the
+   only formatting a user bubble has. */
+.bubble.user p {
+  white-space: pre-wrap;
+}
+
+/* --- composer ------------------------------------------------------------- */
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+  flex: none;
+}
+
+/* `rows` is the floor, `max-height` the ceiling, and `field-sizing` fills the
+   space between: a three-line question is written in a three-line box instead
+   of scrolling inside a two-line one. Chrome gained it in 123 and the manifest
+   still admits 116, where the declaration is dropped and the box is the fixed
+   two rows it has always been. */
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  resize: none;
+  field-sizing: content;
+  max-height: 8rem;
+  overflow-y: auto;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+}
+
+.follow {
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+  flex: none;
+}
+
+/* --- settings ------------------------------------------------------------- */
+
+/* Closed, it is nothing at all. Its summary is hidden — the gear in the header
+   opens it — so left in flow it would draw an empty box and a rule under the
+   header for a panel nobody has opened. */
+#tools:not([open]) {
+  display: none;
+}
+
+#tools {
+  border-bottom: 1px solid var(--edge);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.75rem;
+  flex: none;
+  /* Open, this is a second page of controls. It scrolls itself rather than
+     squeezing the transcript out of the panel. */
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.5rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+/* The exact value the field wants, at the end of its own label: the env var to
+   copy, the shape to type. It replaced a paragraph under each input describing
+   what the setting was for, which is a question asked once and this one every
+   time. Monospace because most of them are strings to match character for
+   character. */
+.want {
+  margin-left: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: normal;
+  color: var(--faint);
+}
+
+input,
+#instructions {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.375rem 0.5rem;
+  font: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+}
+
+#instructions {
+  resize: vertical;
+  min-height: 4.5rem;
+  line-height: 1.4;
+}
+
+#save,
+#checkNow {
+  margin-top: 1rem;
+}
+
+.hint {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+code {
+  font-size: 0.9em;
+  background: var(--sunk);
+  padding: 0 0.2em;
+  border-radius: 0.2em;
+}
+
+/* --- recent activity ------------------------------------------------------ */
+
+.recent {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+/* The rows themselves are `.act`, shared with the transcript's tool list. What
+   is left here is only what differs: this list scrolls, and its rows never
+   wrap, because it lives in a fixed 9rem box above the conversation. */
+.recent .act {
+  flex-wrap: nowrap;
+}
+
+.recent .empty {
+  color: var(--faint);
+  border: 0;
+}
+
+/* The controls that let a remote server act through this browser. They get a
+   colour, because "I did not realise that was on" is the failure mode. */
+.hint.warn {
+  border-left: 2px solid var(--warn);
+  padding-left: 0.5rem;
+}
+
+.warn-icon {
+  color: var(--warn);
+  vertical-align: -0.15em;
+  margin-right: 0.15em;
+}
+
+/* --- earlier conversations ------------------------------------------------ */
+
+/* Shares the transcript's slot, so it inherits the same "only thing that
+   grows" deal rather than pushing the composer off the bottom. */
+.history {
+  flex: 1;
+  min-height: 6rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: none;
+}
+
+.history-row .open {
+  flex: 1;
+  min-width: 0;
+  gap: 0.5rem;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 0.375rem 0.5rem;
+  border-color: transparent;
+}
+
+/* The one you are in, so switching back to it is not a guess. */
+.history-row.current .open {
+  border-color: var(--edge);
+  background: var(--sunk);
+}
+
+.history-row .what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-row .when {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--faint);
+}
+
+.history-row .drop {
+  width: auto;
+  flex: none;
+  padding: 0.375rem;
+  border-color: transparent;
+  color: var(--faint);
+}
+
+.history-row .drop:hover:not(:disabled) {
+  color: var(--bad);
+}
+
+.history .clear {
+  margin-top: 0.5rem;
+  flex: none;
+}
+
+/* --- copy an answer ------------------------------------------------------- */
+
+/* Out of the way until wanted: an answer is for reading, and a button on every
+   paragraph is furniture. Keyboard reaches it either way — it is only faded,
+   never removed from the order, and focus brings it back. */
+.copy {
+  width: fit-content;
+  margin-left: auto;
+  padding: 0.125rem 0.375rem;
+  font-size: 0.75rem;
+  color: var(--faint);
+  border-color: transparent;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+
+.bubble.model:hover .copy,
+.copy:focus-visible {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copy {
+    transition: none;
+  }
+}
+
+/* An answer that stopped mid-sentence. Marked, because half an answer reads
+   exactly like a whole one. */
+.bubble .cut {
+  margin: 0.375rem 0 0;
+  font-size: 0.75rem;
+  color: var(--warn);
+}
+
+/* --- an unpaired browser -------------------------------------------------- */
+
+/* Nothing below the Connect card works without a pairing, so none of it is
+   offered. Settings is the exception and stays: it is the escape hatch for a
+   browser that cannot pair, and it is folded shut anyway. */
+body.unpaired .chat,
+body.unpaired .history,
+body.unpaired .composer,
+body.unpaired .follow,
+body.unpaired .selection,
+body.unpaired #history,
+body.unpaired #newChat,
+body.unpaired #forget {
+  display: none;
+}
+
+/* --- a paired browser holds no keys worth showing ------------------------- */
+
+/* Pairing fetches the server URL and both API keys and writes them itself, and
+   re-fetches them by itself whenever one stops working. Leaving the three boxes
+   on screen taught the opposite: two of them name an environment variable, so a
+   panel showing them reads as a form somebody is expected to go and fill in, and
+   setting up ONE pairing token looked like setting up three secrets. They stay
+   for an unpaired browser, which is the manual escape hatch and the only case
+   where anyone really does have to paste them. */
+body:not(.unpaired) #serverHead,
+body:not(.unpaired) label[for='server'],
+body:not(.unpaired) #server,
+body:not(.unpaired) label[for='key'],
+body:not(.unpaired) #key,
+body:not(.unpaired) label[for='commandKey'],
+body:not(.unpaired) #commandKey {
+  display: none;
+}
+
+/* --- links in an answer --------------------------------------------------- */
+
+/* Underlined rather than only coloured: the panel follows the browser's theme
+   and a colour that reads as a link in one is body text in the other. */
+.md a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+
+.md a:hover,
+.md a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+.md ol {
+  margin: 0.25rem 0;
+  padding-left: 1.25rem;
+}
+
+/* --- a screenshot --------------------------------------------------------- */
+
+/* Small by default. A thumbnail says "it looked at this"; the full size is for
+   the one time in ten that what it saw is the thing being argued about. */
+.shot {
+  display: block;
+  width: 8rem;
+  max-width: 100%;
+  margin: 0.375rem 0 0;
+  border: 1px solid var(--edge);
+  border-radius: 0.25rem;
+  cursor: zoom-in;
+}
+
+.shot.big {
+  width: 100%;
+  cursor: zoom-out;
+}
+
+/* A host the server asked for and has not been given. Tinted rather than
+   neutral: it is the one card in this panel that is waiting on the reader, and
+   a request that reads like a status line gets scrolled past. */
+.pending {
+  border-color: var(--accent, #7c5cff);
+  background: color-mix(in srgb, var(--accent, #7c5cff) 10%, transparent);
+}
+
+.pending .row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pending .row button {
+  flex: 1;
+}
+
+/* The activity list is now in the main view, so it has to earn its height: the
+   transcript is what grows, and a run of fifty rows must not push the composer
+   off the bottom of a side panel. `.recent` carries the cap — it scrolls at
+   9rem, so this element never grew past about ten and the `max-height: 14rem`
+   that used to sit here was never once reached. The sticky summary went with
+   it: nothing here scrolls, so there was nothing for it to stick against. */
+#activity {
+  flex: none;
+  margin-bottom: 0.75rem;
+}
+
+/* The same argument, for the two cards that had escaped it. Every other child
+   of this column either grows (`.chat`), scrolls at a cap (`#tools`,
+   `.recent`) or is one line tall. These two grow with whatever the queue ran
+   into: `#needs` holds up to six gates, and a gate is now a reason, a URL that
+   wraps rather than truncates, and a button. Six of those are taller than a
+   side panel.
+
+   Nothing else in the column can absorb that. `.chat` stops shrinking at
+   `min-height: 6rem` and the composer is `flex: none`, so on a full list the
+   thing pushed past the bottom edge was the composer — leaving a card that
+   says a person has to act and no visible way to answer it. */
+#pending,
+#needs {
+  flex: none;
+  max-height: 35vh;
+  overflow-y: auto;
+}
+
+#activity > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+/* Pushed to the right-hand end of the summary. Quiet on purpose: it destroys
+   the only record this browser keeps of what was done to it. */
+#clearRecent {
+  margin-left: auto;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--faint);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+#clearRecent:hover {
+  color: currentColor;
+}
+
+/* The page a gate is waiting on. Wraps, unlike everything else in the card: a
+   truncated URL is one you cannot type back in. */
+.needs .where {
+  color: var(--faint);
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+/* What came back, as opposed to what was asked for. Dimmer than the target:
+   it is the answer to a question you only sometimes have. */
+/* What the command came back with, beside its target rather than under it: a
+   queue row's summary is a handful of words, not a block of JSON. */
+.recent .sum {
+  flex: none;
+  max-width: 40%;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The one card that is a request rather than a report. Warmer than the host
+   card so the two do not read as the same kind of interruption. */
+.needs {
+  border-color: #b26a00;
+  background: color-mix(in srgb, #b26a00 12%, transparent);
+}
+
+/* --- a save that did not happen ------------------------------------------- */
+
+/* The turns the server has not got. An outline rather than a colour change, so
+   the transcript still reads as a transcript and the marked run reads as a
+   region rather than as several unrelated errors. */
+.unsaved {
+  outline: 1px dashed var(--warn);
+  outline-offset: 2px;
+}
+
+.fault {
+  border-left: 2px solid var(--warn);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in srgb, orange 8%, transparent);
+  padding: 0.5rem 0.625rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.375rem;
+}
+
+.fault p {
+  margin: 0;
+  color: var(--warn);
+}
+
+/* The message from the server, which is evidence rather than an instruction. */
+.fault .why {
+  color: var(--faint);
+  font-size: 0.8125rem;
+}

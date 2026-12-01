@@ -1,0 +1,197 @@
+---
+/**
+ * One project, as a row of the index.
+ *
+ * Left, what it is: the name, the sentence, whether it is alive, what it was
+ * built with, and the way into the case. Right, the product itself: its first
+ * screenshot when the record or the repository has one, and otherwise its
+ * figures set large, so neither half of the row is ever left empty.
+ *
+ * The case study at `/projects/<slug>` is where the prose lives; a row's job is
+ * to let someone decide whether to read it.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import Tech from './Tech.astro';
+import type { RepoStats } from '@lib/github';
+import { ts } from '@lib/i18n';
+import { baseLocale, locales } from '../data/locales';
+import { ui } from '../data/ui';
+import { assetsFor } from '../data/showcase';
+import type { Project } from '../data/types';
+
+export interface Props {
+  project: Project;
+  /** Build-time GitHub facts, when the repository answered. */
+  stats?: RepoStats;
+  /** Reveal stagger, so a list of these does not arrive all at once. */
+  index?: number;
+  /** The first row, whose case is the primary action. */
+  featured?: boolean;
+}
+
+const { project, stats, index = 0, featured = false } = Astro.props;
+
+/* Read in the base locale only to answer "is there one at all". The rendered
+   value stays the whole `L10n`, so every language still ships. */
+const tagline = ts(project.tagline, baseLocale).trim();
+
+const { icon: logo, screenshots } = assetsFor(project);
+const shot = screenshots[0];
+const metrics = project.metrics.slice(0, 3);
+/** What fills the right half: the picture, else the figures, else nothing. */
+const aside = shot ? 'shot' : metrics.length > 0 ? 'metrics' : null;
+
+/** "3 days ago", in whatever language the reader is being shown. */
+const sinceLabel = (iso: string, tag: string): string => {
+  const days = Math.round((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  const rtf = new Intl.RelativeTimeFormat(tag, { numeric: 'auto' });
+  if (days < 31) return rtf.format(-days, 'day');
+  if (days < 365) return rtf.format(-Math.round(days / 30), 'month');
+  return rtf.format(-Math.round(days / 365), 'year');
+};
+
+const statusTone: Record<Project['status'], string> = {
+  live: 'annunciator-ok',
+  'in-progress': 'annunciator-active',
+  archived: 'annunciator-idle',
+};
+---
+
+<article
+  class="reveal grid w-full min-w-0 gap-8 lg:grid-cols-12 lg:grid-rows-[1fr_auto] lg:gap-x-10"
+  style={`--reveal-delay: ${Math.min(index, 3) * 70}ms`}
+>
+  <div class:list={['min-w-0 lg:row-start-1', aside ? 'lg:col-span-6' : 'lg:col-span-8']}>
+    <!-- Title is not a link. The row already has its action at the bottom; a
+         second stop to the same URL is a trap for anyone tabbing through. -->
+    <h2 class="display-md text-ink">
+      {logo && (
+        <img
+          src={logo}
+          alt=""
+          aria-hidden="true"
+          width="32"
+          height="32"
+          loading="lazy"
+          decoding="async"
+          class="mr-3 inline-block h-[0.8em] w-[0.8em] align-[-0.05em]"
+        />
+      )}{project.name}
+    </h2>
+
+    {tagline && <T as="p" text={project.tagline} class="mt-4 max-w-[52ch] break-words text-lead text-ink" />}
+
+    <p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-ink-faint">
+      <T text={ui.projects.kindLabel[project.kind]} />
+      <span class={`annunciator ${statusTone[project.status]}`}>
+        <T text={ui.projects.statusLabel[project.status]} />
+      </span>
+      {/* Live repository facts, when GitHub answered during the build. A star
+          count of zero is not a fact worth printing. */}
+      {stats && stats.stars > 0 && (
+        <span class="readout flex items-center gap-1.5">
+          <Icon name="star" size={14} />
+          {stats.stars}
+        </span>
+      )}
+      {stats?.language && <Tech name={stats.language} class="" />}
+      {stats?.pushedAt &&
+        locales.map((locale) => (
+          <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+            {sinceLabel(stats.pushedAt, locale.html)}
+          </span>
+        ))}
+    </p>
+
+    {
+      aside === 'shot' && metrics.length > 0 && (
+        <dl class="mt-8 flex flex-wrap gap-x-10 gap-y-4">
+          {metrics.map((metric) => (
+            <div class="flex flex-col">
+              <dd class="readout order-1 text-lead text-ink">{metric.value}</dd>
+              <T as="dt" text={metric.label} class="order-2 mt-0.5 text-sm text-ink-dim" />
+            </div>
+          ))}
+        </dl>
+      )
+    }
+
+  </div>
+
+  {
+    aside === 'shot' && shot && (
+      /* The picture opens the case too, but is out of the tab order: the
+         button is the same link, and one stop per destination is enough. */
+      <a
+        href={`/projects/${project.slug}`}
+        tabindex="-1"
+        aria-hidden="true"
+        class="group relative block aspect-[16/10] self-start overflow-hidden bg-hull-2 lg:col-span-6 lg:col-start-7 lg:row-span-2 lg:row-start-1"
+      >
+        <img
+          src={shot.src}
+          alt=""
+          loading={index === 0 ? 'eager' : 'lazy'}
+          decoding="async"
+          draggable="false"
+          class="absolute inset-0 h-full w-full object-contain p-4 transition-transform duration-500 group-hover:scale-[1.02] sm:p-6"
+        />
+      </a>
+    )
+  }
+
+  {
+    aside === 'metrics' && (
+      <dl class="grid content-start gap-y-8 sm:grid-cols-2 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:grid-cols-1">
+        {metrics.map((metric) => (
+          <div class="flex flex-col">
+            <dd class="readout order-1 text-head text-ink">{metric.value}</dd>
+            <T as="dt" text={metric.label} class="order-2 mt-2 text-ink-dim" />
+          </div>
+        ))}
+      </dl>
+    )
+  }
+
+  <div
+    class:list={[
+      'min-w-0 lg:row-start-2',
+      aside ? 'lg:col-span-6' : 'lg:col-span-8',
+    ]}
+  >
+    {
+      project.stack.length > 0 && (
+        <ul class="mb-8 flex flex-wrap gap-2">
+          {project.stack.map((tech) => (
+            <li>
+              <Tech name={tech} />
+            </li>
+          ))}
+        </ul>
+      )
+    }
+    <div class="flex flex-wrap gap-2">
+    <a href={`/projects/${project.slug}`} class:list={['btn', featured && 'btn-primary']}>
+      <T text={ui.projects.readMore} />
+      <Icon name="arrow" size={16} />
+    </a>
+    {
+      project.repoUrl && (
+        <a href={project.repoUrl} rel="noopener noreferrer" target="_blank" class="btn">
+          <Icon name="github" size={16} />
+          <T text={ui.projects.repo} />
+        </a>
+      )
+    }
+    {
+      project.liveUrl && (
+        <a href={project.liveUrl} rel="noopener noreferrer" target="_blank" class="btn">
+          <Icon name="external" size={16} />
+          <T text={ui.projects.live} />
+        </a>
+      )
+    }
+    </div>
+  </div>
+</article>

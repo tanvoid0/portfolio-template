@@ -1,0 +1,160 @@
+---
+/**
+ * The close: one field of blueprint blue, and the way to reach them set as the
+ * headline. The email address is the largest thing on it, because by the time
+ * someone reaches the foot of the page that is what they came down for. The
+ * links, the CV and the small print sit in one row underneath.
+ */
+import T from '@core/components/T.astro';
+import { publicPosts } from '@lib/blog/store';
+import { getSiteContent } from '@lib/content';
+import Icon from './Icon.astro';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import type { Profile } from '../data/types';
+import { navHref, shownPages } from '../data/nav';
+import { ui } from '../data/ui';
+
+export interface Props {
+  profile: Profile;
+}
+const { profile } = Astro.props;
+const year = new Date().getFullYear();
+
+const path = Astro.url.pathname;
+
+/* Same reason as the header: this footer is the last thing on a case-study
+   page, and every section link in it pointed at a section that page does not
+   have. */
+const pages = shownPages(await getSiteContent(), (await publicPosts()).length).map((page) => ({
+  ...page,
+  href: navHref(page.href, path),
+}));
+
+/* An address breaks once, before the @, so each half can be set large. */
+const [user, domain] = profile.email.split('@');
+
+const link = 'underline-offset-4 transition-opacity hover:underline';
+const iconLink = `${link} inline-flex items-center gap-1.5`;
+---
+
+<footer class="footer-field relative no-print">
+  <div class="mx-auto flex min-h-[70svh] max-w-[1200px] flex-col px-5 pt-10 pb-8 sm:px-8 sm:pt-14">
+    <div class="grid gap-6 sm:grid-cols-12 sm:gap-8">
+      <p class="sm:col-span-4">
+        <span class="font-600">{profile.name}</span><br />
+        <T text={profile.locationRegion} />
+      </p>
+      <T as="p" text={profile.headline} class="max-w-[46ch] sm:col-span-6" />
+      <a href="#" class={`${link} sm:col-span-2 sm:text-right`}>
+        <T text={ui.footer.backToTop} />
+      </a>
+    </div>
+
+    <a href={`mailto:${profile.email}`} class="footer-email mt-auto block pt-24 hover:opacity-80" aria-label={profile.email}>
+      <span class="block">{user}</span>
+      {domain && <span class="block">@{domain}</span>}
+    </a>
+
+    <div class="mt-12 grid gap-6 text-sm sm:grid-cols-3 sm:items-end">
+      <nav aria-label={ts(ui.footer.nav, baseLocale)}>
+        <ul class="flex flex-wrap gap-x-5 gap-y-1">
+          {
+            pages.map((page) => (
+              <li>
+                <a href={page.href} class={link}>
+                  <T text={page.label} />
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href="/cv" target="_blank" rel="noopener" class={iconLink}>
+              <Icon name="document" size={14} />
+              <T text={ui.contact.cvTitle} />
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <ul class="flex flex-wrap gap-x-5 gap-y-1 sm:justify-center">
+        {
+          profile.github && (
+            <li>
+              <a href={profile.github} rel="noopener noreferrer me" target="_blank" class={iconLink}><Icon name="github" size={14} />GitHub</a>
+            </li>
+          )
+        }
+        {
+          profile.linkedin && (
+            <li>
+              <a href={profile.linkedin} rel="noopener noreferrer me" target="_blank" class={iconLink}><Icon name="linkedin" size={14} />LinkedIn</a>
+            </li>
+          )
+        }
+        <li>
+          <a href="/privacy" class={iconLink}>
+            <Icon name="lock" size={14} />
+            <T text={ui.footer.privacy} />
+          </a>
+        </li>
+      </ul>
+
+      <p class="sm:text-right">
+        © {year} {profile.name}. <T text={ui.footer.rights} />
+        {/* Filled in by the script below; stays hidden if there is nothing to say. */}
+        <span class="mt-1 block" data-stats data-views={ts(ui.footer.views, baseLocale)} data-downloads={ts(ui.footer.downloads, baseLocale)} hidden></span>
+      </p>
+    </div>
+  </div>
+</footer>
+
+<script>
+  const line = document.querySelector<HTMLElement>('[data-stats]');
+  /* The private surfaces are marked noindex, and are not site statistics. */
+  const path = document.querySelector('meta[name="robots"][content*="noindex"]') ? '' : location.pathname;
+  if (line) {
+    fetch(`/api/stats?path=${encodeURIComponent(path)}`, { method: 'POST' })
+      .then((response) => response.json())
+      .then((stats: { views?: number; downloads?: number; page?: number }) => {
+        /* A blog post's own number. The page is cached, so it is filled in from
+           this one request rather than rendered or counted a second time. */
+        const own = document.querySelector<HTMLElement>('[data-post-views]');
+        if (own && (stats.page ?? 0) > 1) {
+          own.textContent = own.dataset.tpl!.replace('{n}', stats.page!.toLocaleString());
+          own.hidden = false;
+        }
+        /* Below two, a count is the author's own visit and says nothing. */
+        const parts = (['views', 'downloads'] as const)
+          .filter((key) => (stats[key] ?? 0) > 1)
+          .map((key) => line.dataset[key]!.replace('{n}', stats[key]!.toLocaleString()));
+        line.textContent = parts.join(' · ');
+        line.hidden = !parts.length;
+      })
+      .catch(() => {});
+  }
+</script>
+
+<style>
+  .footer-field {
+    background: var(--color-amber);
+    color: #fff;
+  }
+
+  .footer-field :focus-visible {
+    outline-color: currentColor;
+  }
+
+  :global(:root[data-theme='dark']) .footer-field {
+    color: var(--color-void);
+  }
+
+  /* Sized so the longer half of the address runs most of the measure. */
+  .footer-email {
+    font-size: clamp(2.75rem, 10vw, 8.5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.045em;
+    overflow-wrap: anywhere;
+  }
+</style>

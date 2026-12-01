@@ -1,0 +1,130 @@
+---
+/**
+ * The work record, laid out the way a printed CV is: the dates down the left,
+ * the role and what changed under it on the right.
+ *
+ * Impact first, duties second. A hiring engineer reads three lines of a role
+ * before deciding whether to read the rest, and the three lines worth spending
+ * are the ones with a number in them.
+ */
+import T from '@core/components/T.astro';
+import Icon from './Icon.astro';
+import Tech from './Tech.astro';
+import { t, ts } from '@lib/i18n';
+import { baseLocale, locales } from '../data/locales';
+import { ui } from '../data/ui';
+import type { Employment } from '../data/types';
+
+export interface Props {
+  employment: Employment[];
+}
+const { employment } = Astro.props;
+
+/** "Mar 2023", the month a CV would print, in the reader's own language. A year given alone stays a year. */
+const month = (iso: string | null, locale: string, tag: string): string => {
+  if (!iso) return ts(ui.work.present, locale);
+  const [year, m] = iso.split('-');
+  return m ? new Date(Number(year), Number(m) - 1, 1).toLocaleDateString(tag, { month: 'short', year: 'numeric' }) : year!;
+};
+
+/** Whole months between two ISO months, as "2 yr 4 mo". Nothing where a month is unknown: it would be invented. */
+function duration(start: string, end: string | null, locale: string): string {
+  if (!start.includes('-') || (end && !end.includes('-'))) return '';
+  const from = new Date(`${start}-01`);
+  const to = end ? new Date(`${end}-01`) : new Date();
+  // Both ends inclusive, the way a CV and LinkedIn count: Feb to Apr is three months, not two.
+  const months = Math.max(0, (to.getFullYear() - from.getFullYear()) * 12 + (to.getMonth() - from.getMonth()) + 1);
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years ? `${years} ${ts(ui.work.year, locale)}` : '', rest ? `${rest} ${ts(ui.work.month, locale)}` : '']
+    .filter(Boolean)
+    .join(' ');
+}
+
+/** "Northwind Ltd, Leeds, United Kingdom": a town equal to its country is said once, an empty one not at all. */
+const where = (job: Employment): string =>
+  [job.company, ts(job.location, baseLocale).trim(), ts(job.country, baseLocale).trim()]
+    .filter((part, index, all) => part && all.indexOf(part) === index)
+    .join(', ');
+---
+
+<ol class="space-y-24 sm:space-y-32">
+  {
+    employment.map((job, index) => (
+      <li
+        class="reveal grid gap-x-8 gap-y-5 lg:grid-cols-12 lg:grid-rows-[auto_1fr]"
+        style={`--reveal-delay: ${index * 90}ms`}
+      >
+        <div class="min-w-0 lg:col-span-8 lg:col-start-5 lg:row-start-1">
+          <T as="h3" text={job.role} class="display-md text-ink" />
+          <p class="mt-2 flex items-start gap-2 text-ink-dim">
+            <Icon name="location" size={16} class="mt-1 shrink-0" />
+            {where(job)}
+          </p>
+        </div>
+
+        <div class="lg:col-span-4 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+          {/* A formatted date differs by language, so it is emitted once per
+              locale exactly as `<T>` would emit a translated string. */}
+          <p class="readout text-lead text-ink">
+            {locales.map((locale) => (
+              <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                {month(job.start, locale.code, locale.html)} {ts(ui.work.to, locale.code)}{' '}
+                {month(job.end, locale.code, locale.html)}
+              </span>
+            ))}
+          </p>
+          <p class="readout mt-1 text-ink-dim">{duration(job.start, job.end, baseLocale)}</p>
+          {job.end === null && (
+            <span class="annunciator annunciator-ok mt-3 inline-flex">
+              <T text={ui.work.current} />
+            </span>
+          )}
+        </div>
+
+        <div class="min-w-0 lg:col-span-8 lg:col-start-5 lg:row-start-2">
+          {job.summary && <T as="p" text={job.summary} class="max-w-[68ch] text-ink lg:mt-1" />}
+
+          {job.impact.length > 0 && (
+            <div class="mt-10">
+              <T as="h4" text={ui.work.impact} class="heading-comment" />
+              <dl class="mt-4 grid gap-x-8 gap-y-6 sm:grid-cols-3">
+                {job.impact.map((entry) => (
+                  <div class="flex flex-col">
+                    <dd class="readout order-1 text-lead text-ink">{entry.value}</dd>
+                    <T as="dt" text={entry.metric} class="order-2 mt-1 text-ink-dim" />
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+
+          {(t(job.duties, baseLocale) ?? []).length > 0 && <div class="mt-10">
+            <T as="h4" text={ui.work.duties} class="heading-comment" />
+            <ul class="mt-3 max-w-[68ch] space-y-2">
+              {(t(job.duties, baseLocale) ?? []).map((duty) => (
+                <li class="flex gap-3 text-ink-dim">
+                  <span class="mt-[0.6em] size-1.5 shrink-0 bg-ink" aria-hidden="true" />
+                  {duty}
+                </li>
+              ))}
+            </ul>
+          </div>}
+
+          {job.stack.length > 0 && <div class="mt-10 flex flex-wrap items-center gap-2">
+            <T as="span" text={ui.work.stack} class="mr-2 text-ink-faint" />
+            {job.stack.map((tech) => (
+              <Tech name={tech} />
+            ))}
+          </div>}
+          {job.team && (
+            <p class="mt-4 text-ink-dim">
+              <T text={ui.work.team} class="mr-2 text-ink-faint" />
+              <T text={job.team} />
+            </p>
+          )}
+        </div>
+      </li>
+    ))
+  }
+</ol>

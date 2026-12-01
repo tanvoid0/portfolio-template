@@ -1,0 +1,79 @@
+---
+/**
+ * Every project, browsable.
+ *
+ * The homepage cannot carry every project at full length with no way to search
+ * or skip them. This page does that: the homepage keeps a few as a teaser, and anyone who wants the
+ * list gets one they can actually work.
+ *
+ * A profile-owned route, declared in `profile.config.mjs` and injected by
+ * `@portfolio/core/integration` — the shared backend knows nothing about it.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Section from '../components/Section.astro';
+import ProjectsIndex from '../components/ProjectsIndex.astro';
+import Footer from '../components/Footer.astro';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import { getSiteContent } from '../content';
+
+export const prerender = true;
+
+const content = await getSiteContent();
+const { profile } = content;
+/* Finished work only: unfinished items bury the finished ones. The record keeps every project and each one's own
+   page still answers a direct link; the public list is the argument. */
+const projects = content.projects.filter((project) => project.status === 'live');
+
+const en = (value: unknown) => ts(value as never, baseLocale);
+const site = Astro.site!.href.replace(/\/$/, '');
+
+const title = `Projects | ${profile.name}`;
+const description = en(ui.projects.indexLead);
+
+/* The same ItemList the homepage used to carry, moved to the page that is
+   actually about the projects — this is now their canonical URL, and a list
+   schema is worth more on a list page than on a profile one. */
+const listSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  '@id': `${site}/projects#list`,
+  url: `${site}/projects`,
+  numberOfItems: projects.length,
+  itemListElement: projects.map((project, index) => ({
+    '@type': 'ListItem',
+    position: index + 1,
+    item: {
+      '@type': 'SoftwareSourceCode',
+      name: project.name,
+      description: en(project.tagline),
+      url: `${site}/projects/${project.slug}`,
+      codeRepository: project.repoUrl || undefined,
+      programmingLanguage: project.stack,
+    },
+  })),
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Work', item: site },
+    { '@type': 'ListItem', position: 2, name: 'Projects', item: `${site}/projects` },
+  ],
+};
+---
+
+<Base title={title} description={description} schema={[listSchema, breadcrumbSchema]}>
+  <Header name={profile.name} />
+
+  <main id="main" class="pt-16">
+    <Section id="projects" title={ui.projects.indexTitle} lead={ui.projects.indexLead} snap={false} h1>
+      <ProjectsIndex projects={projects} stackGroups={content.stackGroups} />
+    </Section>
+  </main>
+
+  <Footer profile={profile} />
+</Base>

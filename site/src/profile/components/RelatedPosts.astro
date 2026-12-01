@@ -1,0 +1,28 @@
+---
+/** The posts offered under one, ranked by `@lib/blog/related`. */
+import T from '@core/components/T.astro';
+import { relatedPosts } from '@lib/blog/related';
+import type { PublicPost } from '@lib/blog/types';
+import { ui } from '../data/ui';
+import PostCard from './PostCard.astro';
+
+export interface Props {
+  post: PublicPost;
+  all: PublicPost[];
+}
+const { post, all } = Astro.props;
+const related = relatedPosts(post, all);
+---
+
+{
+  related.length > 0 && (
+    <section class="mt-14" aria-labelledby="related-title">
+      <T as="h2" text={ui.blog.related} id="related-title" class="display-md mb-5" />
+      <div class="grid gap-3">
+        {related.map((other) => (
+          <PostCard post={other} heading="h3" />
+        ))}
+      </div>
+    </section>
+  )
+}

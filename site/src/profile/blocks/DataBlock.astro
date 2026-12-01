@@ -1,0 +1,134 @@
+---
+/** cards, table, timeline, tiles, gallery, and the text and quote blocks. */
+import T from '@core/components/T.astro';
+import type { Collection, LayoutSection } from '../data/schema';
+import { href, label, parts, readable, show } from './parts';
+
+export interface Props {
+  section: LayoutSection;
+  collection?: Collection;
+}
+const { section, collection } = Astro.props;
+
+const role = collection ? parts(section, collection) : undefined;
+const items = collection?.items ?? [];
+/* Newest first; entries with no date keep their place at the end. */
+const dated = role?.date ? [...items].sort((a, b) => show(b, role.date).localeCompare(show(a, role.date))) : items;
+---
+
+{section.block === 'text' && <T as="p" text={section.text!} class="max-w-[68ch] whitespace-pre-line text-lead text-ink" />}
+
+{
+  section.block === 'quote' && (
+    <figure class="max-w-[60ch]">
+      <blockquote>
+        <T as="p" text={section.text!} class="text-lead text-ink" />
+      </blockquote>
+      {section.by && <figcaption class="mt-4 text-ink-dim">{section.by}</figcaption>}
+    </figure>
+  )
+}
+
+{
+  collection && role && section.block === 'cards' && (
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {dated.map((item) => (
+        <li class="reveal flex flex-col gap-2 bg-hull p-6">
+          <p class="readout flex justify-between gap-3 text-sm text-ink-faint">
+            <span>{readable(show(item, role.date))}</span>
+            <span>{show(item, role.value)}</span>
+          </p>
+          <h3 class="text-lead text-ink">
+            {href(item, role.link) ? (
+              <a href={href(item, role.link)} class="underline underline-offset-4" rel="noopener noreferrer">{show(item, role.title)}</a>
+            ) : (
+              show(item, role.title)
+            )}
+          </h3>
+          {show(item, role.detail) && <p class="text-ink-dim">{show(item, role.detail)}</p>}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+{
+  collection && role && section.block === 'table' && (
+    <div class="overflow-x-auto">
+      <table class="w-full border-collapse text-left">
+        <thead>
+          <tr class="border-b border-line-bright">
+            {collection.fields.map((field) => (
+              <th scope="col" class={`py-2 pr-6 font-500 text-ink-faint ${field.type === 'number' ? 'text-right' : ''}`}>{label(collection, field.key)}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {dated.map((item) => (
+            <tr class="border-b border-line align-top">
+              {collection.fields.map((field) => (
+                <td class={`py-3 pr-6 text-ink ${field.type === 'number' ? 'readout text-right' : ''}`}>
+                  {field.type === 'url' && href(item, field.key) ? (
+                    <a href={href(item, field.key)} class="text-amber underline underline-offset-4" rel="noopener noreferrer">Link</a>
+                  ) : (
+                    field.type === 'date' ? readable(show(item, field.key)) : show(item, field.key)
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+{
+  collection && role && section.block === 'timeline' && (
+    <ol class="space-y-8 border-l border-line-bright pl-6">
+      {dated.map((item) => (
+        <li class="reveal">
+          <p class="readout text-sm text-ink-faint">{readable(show(item, role.date))}</p>
+          <h3 class="mt-1 text-lead text-ink">{show(item, role.title)}</h3>
+          {show(item, role.detail) && <p class="mt-1 max-w-[68ch] text-ink-dim">{show(item, role.detail)}</p>}
+          {href(item, role.link) && (
+            <a href={href(item, role.link)} class="mt-1 inline-block text-amber underline underline-offset-4" rel="noopener noreferrer">Link</a>
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+{
+  collection && role && section.block === 'tiles' && (
+    <dl class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {items.map((item) => (
+        <div class="reveal flex flex-col-reverse justify-end gap-2 border-t-2 border-amber pt-4">
+          <dt class="text-ink-dim">{show(item, role.title)}</dt>
+          <dd class="readout text-4xl text-ink">{show(item, role.value)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+{
+  collection && role && section.block === 'gallery' && (
+    <ul class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item) => (
+        <li class="reveal">
+          <figure>
+            {href(item, role.image) && (
+              <img src={href(item, role.image)} alt={show(item, role.title)} loading="lazy" decoding="async" class="aspect-[4/3] w-full bg-hull object-cover" />
+            )}
+            <figcaption class="mt-3">
+              <span class="text-ink">{show(item, role.title)}</span>
+              {show(item, role.detail) && <span class="block text-ink-dim">{show(item, role.detail)}</span>}
+            </figcaption>
+          </figure>
+        </li>
+      ))}
+    </ul>
+  )
+}

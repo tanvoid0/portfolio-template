@@ -1,0 +1,48 @@
+---
+/**
+ * A post's headings: a column that stays in view from `lg`, a closed
+ * disclosure above the text below it. Only one of the two is ever displayed.
+ */
+import T from '@core/components/T.astro';
+import type { TocEntry } from '@lib/blog/types';
+import { ui } from '../data/ui';
+
+export interface Props {
+  toc: TocEntry[];
+  /** `side` is the `lg` column, `fold` the disclosure. */
+  variant: 'side' | 'fold';
+}
+const { toc, variant } = Astro.props;
+---
+
+{
+  variant === 'side' ? (
+    <nav class="sticky top-24 max-h-[calc(100svh-7rem)] overflow-y-auto text-sm" aria-labelledby="toc-title">
+      <T as="p" text={ui.blog.contents} id="toc-title" class="mb-1 font-600" />
+      <ul>
+        {toc.map((entry) => (
+          <li class={entry.depth > 2 ? 'pl-4' : ''}>
+            <a href={`#${entry.slug}`} class="flex min-h-10 items-center py-1 text-ink-dim hover:text-amber">
+              {entry.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  ) : (
+    <details class="mt-8 bg-hull lg:hidden">
+      <summary class="min-h-11 cursor-pointer px-4 py-2.5 font-600">
+        <T text={ui.blog.contents} />
+      </summary>
+      <ul class="px-4 pb-3 text-sm">
+        {toc.map((entry) => (
+          <li class={entry.depth > 2 ? 'pl-4' : ''}>
+            <a href={`#${entry.slug}`} class="flex min-h-10 items-center py-1 text-ink-dim hover:text-amber">
+              {entry.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
+  )
+}

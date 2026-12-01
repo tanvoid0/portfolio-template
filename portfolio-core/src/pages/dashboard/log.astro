@@ -1,0 +1,37 @@
+---
+/**
+ * The access log: every attempt on an access link, granted or not.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Access log" active="log">
+  <PageHeader title="Access log">
+    Most recent 300 attempts. No IP addresses are recorded.
+    <button slot="actions" type="button" data-refresh-log class={button()}>Refresh</button>
+  </PageHeader>
+
+  <div class="panel overflow-x-auto">
+    <table class="w-full min-w-[44rem] text-left">
+      <thead>
+        <tr class="border-b border-line">
+          <th scope="col" class="placard px-4 py-3">When</th>
+          <th scope="col" class="placard px-4 py-3">Link</th>
+          <th scope="col" class="placard px-4 py-3">Outcome</th>
+          <th scope="col" class="placard px-4 py-3">Client</th>
+          <th scope="col" class="placard px-4 py-3">Country</th>
+        </tr>
+      </thead>
+      <tbody data-log-body></tbody>
+    </table>
+  </div>
+
+  <script>
+    import { initLog } from '@core/scripts/dashboard/log';
+    initLog();
+  </script>
+</DashboardShell>

@@ -1,0 +1,197 @@
+---
+/**
+ * The blog's index: every published post, newest first, then each series in
+ * reading order.
+ *
+ * The whole list is in the HTML. The filter controls arrive hidden and the
+ * script shows them, and it reads `?q=`, `?category=`, `?tag=` and `?series=`
+ * itself: the page is cached without regard to the query string, so the server
+ * must not. The canonical stays `/blog`.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Section from '../components/Section.astro';
+import PostCard from '../components/PostCard.astro';
+import Footer from '../components/Footer.astro';
+import T from '@core/components/T.astro';
+import { ts } from '@lib/i18n';
+import { publicPosts } from '@lib/blog/store';
+import { blogSeo } from '@lib/blog/seo';
+import { seriesParts } from '../data/blog';
+import { baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import { publishedProfile } from '@lib/content';
+
+export const prerender = false;
+
+const profile = await publishedProfile();
+const posts = await publicPosts();
+const en = (value: unknown) => ts(value as never, baseLocale);
+
+const seo = blogSeo(
+  posts,
+  { siteUrl: Astro.site!.href, author: profile.name },
+  { title: `${en(ui.blog.title)} | ${profile.name}`, description: en(ui.blog.lead) },
+);
+
+const unique = (values: (string | undefined)[]) =>
+  [...new Set(values.filter(Boolean) as string[])].sort((a, b) => a.localeCompare(b));
+const series = unique(posts.map((post) => post.series));
+const groups = [
+  { key: 'category', label: ui.blog.category, values: unique(posts.map((post) => post.category)) },
+  { key: 'tag', label: ui.blog.tags, values: unique(posts.flatMap((post) => post.tags)) },
+  { key: 'series', label: ui.blog.series, values: series },
+].filter((group) => group.values.length);
+const link = 'text-amber underline-offset-4 hover:underline';
+---
+
+<Base {...seo} rss profile={profile}>
+  <Header name={profile.name} />
+
+  <main id="main" class="pt-16">
+    <Section id="blog" title={ui.blog.title} lead={ui.blog.lead} snap={false} h1>
+      <div data-blog>
+        {
+          posts.length === 0 ? (
+            <T as="p" text={ui.blog.empty} class="text-lead text-ink-dim" />
+          ) : (
+            <>
+              <div class="mb-8" data-controls hidden role="search" aria-label={en(ui.blog.filters)}>
+                <input
+                  type="search"
+                  class="field max-w-md"
+                  data-q
+                  placeholder={en(ui.blog.search)}
+                  aria-label={en(ui.blog.search)}
+                />
+                {groups.map((group) => (
+                  <div class="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label={en(group.label)}>
+                    <T text={group.label} class="w-24 text-sm text-ink-faint" />
+                    {group.values.map((value) => (
+                      <button
+                        type="button"
+                        class="chip min-h-10! max-w-full"
+                        data-key={group.key}
+                        data-value={value}
+                        aria-pressed="false"
+                      >
+                        <span class="truncate">{value}</span>
+                      </button>
+                    ))}
+                  </div>
+                ))}
+                <p class="mt-4 flex min-h-10 flex-wrap items-center gap-x-4 text-sm text-ink-faint">
+                  <span class="readout" data-count data-tpl={en(ui.blog.count)} aria-live="polite" />
+                  <button type="button" class={`min-h-10 ${link}`} data-clear hidden>
+                    <T text={ui.blog.clear} />
+                  </button>
+                </p>
+              </div>
+
+              <div class="grid gap-3">
+                {posts.map((post) => (
+                  <PostCard post={post} />
+                ))}
+              </div>
+              <T as="p" text={ui.blog.noMatch} class="mt-6 text-ink-dim" data-none hidden />
+            </>
+          )
+        }
+
+        {
+          series.length > 0 && (
+            <section class="mt-14" aria-labelledby="series-title">
+              <T as="h2" text={ui.blog.series} id="series-title" class="display-md mb-5" />
+              <div class="grid gap-8 sm:grid-cols-2">
+                {series.map((name) => (
+                  <div>
+                    <h3 class="text-lead">{name}</h3>
+                    <ol class="mt-2 list-decimal pl-5">
+                      {seriesParts(posts, name).map((post) => (
+                        <li>
+                          <a href={`/blog/${post.slug}`} class={`flex min-h-10 items-center ${link}`}>
+                            {post.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )
+        }
+
+        <p class="mt-10">
+          <a href="/rss.xml" class={`inline-flex min-h-10 items-center ${link}`}>
+            <T text={ui.blog.rss} />
+          </a>
+        </p>
+      </div>
+    </Section>
+  </main>
+
+  <Footer profile={profile} />
+</Base>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-blog]')!;
+  const controls = root.querySelector<HTMLElement>('[data-controls]');
+  if (controls) {
+    const keys = ['category', 'tag', 'series'];
+    const posts = [...root.querySelectorAll<HTMLElement>('[data-post]')];
+    const chips = [...controls.querySelectorAll<HTMLButtonElement>('[data-key]')];
+    const search = controls.querySelector<HTMLInputElement>('[data-q]')!;
+    const count = controls.querySelector<HTMLElement>('[data-count]')!;
+    const clear = controls.querySelector<HTMLButtonElement>('[data-clear]')!;
+    const none = root.querySelector<HTMLElement>('[data-none]')!;
+    /* One value per dimension, held in the address so a filtered view can be linked. */
+    const query = new URLSearchParams(location.search);
+
+    const apply = () => {
+      const words = (query.get('q') ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+      let shown = 0;
+      for (const post of posts) {
+        post.hidden = !(
+          words.every((word) => post.dataset.search!.includes(word)) &&
+          keys.every((key) => !query.get(key) || post.dataset[key]!.split('|').includes(query.get(key)!))
+        );
+        if (!post.hidden) shown += 1;
+      }
+      for (const chip of chips) {
+        chip.setAttribute('aria-pressed', String(query.get(chip.dataset.key!) === chip.dataset.value));
+      }
+      count.textContent = count.dataset.tpl!.replace('{shown}', String(shown)).replace('{total}', String(posts.length));
+      clear.hidden = !query.toString();
+      none.hidden = shown > 0;
+    };
+    const set = (key: string, value: string) => {
+      if (value) query.set(key, value);
+      else query.delete(key);
+      history.replaceState(null, '', query.toString() ? `?${query}` : location.pathname);
+      apply();
+    };
+
+    search.value = query.get('q') ?? '';
+    search.addEventListener('input', () => set('q', search.value));
+    for (const chip of chips) {
+      chip.addEventListener('click', () =>
+        set(chip.dataset.key!, chip.getAttribute('aria-pressed') === 'true' ? '' : chip.dataset.value!),
+      );
+    }
+    clear.addEventListener('click', () => {
+      search.value = '';
+      for (const key of ['q', ...keys]) query.delete(key);
+      set('q', '');
+    });
+    controls.hidden = false;
+    apply();
+  }
+</script>
+
+<style>
+  /* `hidden` has to beat the display utilities on the same element. */
+  [data-blog] [hidden] {
+    display: none !important;
+  }
+</style>

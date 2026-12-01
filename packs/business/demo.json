@@ -1,0 +1,141 @@
+{
+  "profile": {
+    "name": "Jordan Example",
+    "headline": "Marketing manager for small charities",
+    "roleTitles": [],
+    "summary": "An invented marketer who makes a small budget go to the people most likely to turn up.",
+    "shortSummary": "An invented marketer who makes a small budget go to the people most likely to turn up.",
+    "location": "Sheffield",
+    "locationRegion": "Sheffield, United Kingdom",
+    "countryCode": "GB",
+    "email": "jordan@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 0,
+    "jobTitleForSchema": "Marketing manager for small charities",
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      }
+    ]
+  },
+  "employment": [
+    {
+      "id": "charity",
+      "role": "Marketing Manager",
+      "company": "Example Trust",
+      "companyShort": "Trust",
+      "location": "Sheffield",
+      "country": "United Kingdom",
+      "start": "2022-01",
+      "end": null,
+      "team": "",
+      "summary": "Campaigns and supporter communications.",
+      "duties": [
+        "Plan campaigns and measure what they brought in."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "main",
+      "label": "Strengths",
+      "kind": "other",
+      "icon": "",
+      "blurb": "",
+      "items": [
+        {
+          "name": "Campaign planning"
+        },
+        {
+          "name": "Email"
+        },
+        {
+          "name": "Copywriting"
+        },
+        {
+          "name": "Analytics"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [
+    {
+      "degree": "BA",
+      "field": "Business",
+      "institution": "Example University",
+      "location": "United Kingdom",
+      "start": "2016",
+      "end": "2019"
+    }
+  ],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "figures": {
+      "label": "In numbers",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Measure",
+          "type": "text"
+        },
+        {
+          "key": "value",
+          "label": "Figure",
+          "type": "number"
+        }
+      ],
+      "items": [
+        {
+          "name": "Volunteers recruited in a year",
+          "value": 120
+        },
+        {
+          "name": "Campaigns run",
+          "value": 9
+        }
+      ]
+    },
+    "results": {
+      "label": "Things I delivered",
+      "fields": [
+        {
+          "key": "title",
+          "label": "What",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What changed because of it",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Winter appeal",
+          "detail": "Rewrote it around one family's story, told with permission.",
+          "year": "2025"
+        }
+      ]
+    }
+  }
+}

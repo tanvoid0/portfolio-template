@@ -1,0 +1,68 @@
+{
+  "label": "Hospitality, retail and customer service",
+  "look": "clean",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "work"
+      },
+      {
+        "block": "skills"
+      },
+      {
+        "block": "table",
+        "source": "certificates"
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "practices"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "certificates": {
+      "label": "Certificates",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Certificate",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Issued by",
+          "type": "text"
+        },
+        {
+          "key": "expires",
+          "label": "Valid until",
+          "type": "date"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "Which certificates do you hold, such as food hygiene or first aid? Do not give certificate numbers.",
+    "Which languages can you serve customers in?"
+  ]
+}

@@ -1,0 +1,377 @@
+---
+/**
+ * One project, at the length a case study actually needs.
+ *
+ * This is a profile-owned route — declared in `profile.config.mjs` and injected
+ * by `@portfolio/core/integration`. The shared backend knows nothing about it,
+ * which is the point: a page this site adds costs the shared code nothing.
+ */
+import Base from '../layouts/Base.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import Icon from '../components/Icon.astro';
+import Tech from '../components/Tech.astro';
+import Gallery from '../components/Gallery.astro';
+import T from '@core/components/T.astro';
+import { t, ts } from '@lib/i18n';
+import { clamp } from '@lib/format';
+import { baseLocale } from '../data/locales';
+import { ui } from '../data/ui';
+import { getSiteContent } from '../content';
+import { assetsFor, productFor } from '../data/showcase';
+import { expandApps, releaseHistories } from '../data/apps';
+import ReleasePanel from '../components/ReleasePanel.astro';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const content = await getSiteContent();
+  /* The neighbours are resolved here rather than in the template because this
+     is the only place that knows the published order. A reader who finished one
+     case study is the most likely person on the site to read a second. */
+  /* Only live projects get a page, and so a sitemap entry. The record keeps
+     drafts and company work imported from GitHub, and a page that is merely
+     unlisted is still public. Neighbours walk the same list /projects shows. */
+  const listed = content.projects.filter((project) => project.status === 'live');
+  return listed.map((project, index) => ({
+    params: { slug: project.slug },
+    props: { project, previous: listed[index - 1] ?? null, next: listed[index + 1] ?? null },
+  }));
+}
+
+const { project, previous, next } = Astro.props;
+const content = await getSiteContent();
+const { profile } = content;
+
+const en = (value: unknown) => ts(value as never, baseLocale);
+const site = Astro.site!.href.replace(/\/$/, '');
+
+/* The record's own pictures where it has them, the synced repository ones where
+   it does not — see `data/showcase.ts`. Read once here: the header wants the
+   icon and the gallery below wants the shots, and two calls would be two
+   chances to disagree about which source won. */
+const pictures = assetsFor(project);
+/* The repository's own account of what the product does, when it gives one.
+   Empty fields otherwise, and the page is the case study it always was. */
+const product = productFor(project);
+
+const tagline = en(project.tagline).trim();
+const title = tagline ? `${project.name}: ${tagline}` : `${project.name} | ${profile.name}`;
+/* What it does is the better search snippet than the problem it solved, when
+   the repository says. */
+const description = clamp(product.summary || en(project.problem) || en(profile.shortSummary), 160);
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareSourceCode',
+  name: project.name,
+  description: en(project.tagline),
+  url: `${site}/projects/${project.slug}`,
+  codeRepository: project.repoUrl || undefined,
+  programmingLanguage: project.stack,
+  author: { '@type': 'Person', name: profile.name, url: site },
+};
+
+const sections: { id: string; label: unknown; body: unknown }[] = [
+  { id: 'problem', label: ui.projects.problem, body: project.problem },
+  { id: 'approach', label: ui.projects.approach, body: project.approach },
+];
+
+/* Downloadable? Same source as /downloads: published releases with files on
+   GitHub, read at build time. A grouped project offers one panel
+   per app. Nothing shipped means no section, and the page is the case study it
+   was. */
+const apps = expandApps([project]);
+const histories = await releaseHistories(apps);
+const downloads = apps.flatMap((app) => {
+  const history = histories.get(app.slug);
+  return history ? [{ app, history, icon: assetsFor(app).icon }] : [];
+});
+---
+
+<Base title={title} description={description} ogType="article" schema={[schema]}>
+  <Header name={profile.name} />
+
+  <main id="main" class="mx-auto max-w-4xl px-5 pb-24 pt-32 sm:px-8 sm:pt-40">
+    <a href="/projects" class="btn !px-3 !py-2 text-[0.68rem]">
+      <Icon name="arrow" size={14} class="rotate-180" />
+      <T text={ui.projects.back} />
+    </a>
+
+    <header class="mt-8 border-b border-line pb-8">
+      <div class="flex flex-wrap items-center gap-3">
+        <T text={ui.projects.kindLabel[project.kind]} class="placard text-amber" />
+        <span class="readout text-[0.68rem] text-ink-faint">{project.period}</span>
+        <T as="span" text={project.role} class="readout text-[0.68rem] text-ink-faint" />
+      </div>
+
+      {/* The icon leads the title at the size the application's own window
+          shows it. It is a row rather than an inline image so a long name
+          wrapping does not run under the logo, and it carries no alt text: the
+          name is the next thing in the row, and announcing both reads the
+          project twice. */}
+      <div class="mt-4 flex items-center gap-4">
+        {
+          pictures.icon && (
+            <img
+              src={pictures.icon}
+              alt=""
+              aria-hidden="true"
+              width="44"
+              height="44"
+              decoding="async"
+              class="h-11 w-11 shrink-0"
+            />
+          )
+        }
+        <h1 class="display-lg min-w-0 text-ink">{project.name}</h1>
+      </div>
+      <T as="p" text={project.tagline} class="mt-4 text-lg leading-relaxed text-ink-dim" />
+
+      <div class="mt-6 flex flex-wrap gap-2">
+        {
+          project.repoUrl && (
+            <a
+              href={project.repoUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+              class="btn !px-3 !py-2 text-[0.68rem]"
+            >
+              <Icon name="github" size={14} />
+              <T text={ui.projects.repo} />
+            </a>
+          )
+        }
+        {
+          project.liveUrl && (
+            <a
+              href={project.liveUrl}
+              rel="noopener noreferrer"
+              target="_blank"
+              class="btn !px-3 !py-2 text-[0.68rem]"
+            >
+              <Icon name="external" size={14} />
+              <T text={ui.projects.live} />
+            </a>
+          )
+        }
+      </div>
+    </header>
+
+    <div class="mt-10 space-y-10">
+      {
+        downloads.length > 0 && (
+          <section id="download">
+            <T as="h2" text={ui.downloads.title} class="heading-comment" />
+            <div class="mt-3 flex flex-col gap-4">
+              {downloads.map(({ app, history, icon }) => (
+                <div id={downloads.length > 1 ? app.slug : undefined} class="scroll-mt-24 border border-line bg-hull">
+                  {downloads.length > 1 && (
+                    <div class="flex items-center gap-3 px-6 pt-6 sm:px-10">
+                      {icon && <img src={icon} alt="" aria-hidden="true" width="32" height="32" loading="lazy" class="h-8 w-8 shrink-0" />}
+                      <h3 class="font-display text-lg text-ink">{app.name}</h3>
+                    </div>
+                  )}
+                  <ReleasePanel project={app} history={history} />
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      }
+
+      {
+        (product.summary || product.features.length > 0) && (
+          <section id="what-it-does">
+            <T as="h2" text={ui.projects.whatItDoes} class="heading-comment" />
+            {product.summary && <p class="mt-3 text-lg leading-relaxed text-ink">{product.summary}</p>}
+            {/* Separate bordered cells rather than a `gap-px` grid on a line
+                ground, which leaves a grey hole under an odd last row. */}
+            {product.features.length > 0 && (
+              <ul class="mt-6 grid gap-3 sm:grid-cols-2">
+                {product.features.map((feature) => (
+                  <li class="border border-line bg-hull p-5">
+                    <p class="flex gap-2.5 font-medium text-ink">
+                      <Icon name="check" size={16} class="mt-1 shrink-0 text-signal" />
+                      {feature.title}
+                    </p>
+                    {feature.detail && <p class="mt-1.5 pl-[1.6rem] text-sm leading-relaxed text-ink-dim">{feature.detail}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {product.platforms.length > 0 && (
+              <p class="mt-5 flex flex-wrap items-center gap-2">
+                <T text={ui.projects.platforms} class="placard mr-1" />
+                {product.platforms.map((platform) => (
+                  <Tech name={platform} class="border border-line bg-hull-2 px-2.5 py-1 font-mono text-[0.72rem] text-ink-dim" />
+                ))}
+              </p>
+            )}
+          </section>
+        )
+      }
+
+      {
+        sections.map((section) => (
+          <section id={section.id}>
+            <T as="h2" text={section.label as never} class="heading-comment" />
+            <T as="p" text={section.body as never} class="mt-3 text-base leading-relaxed text-ink-dim" />
+          </section>
+        ))
+      }
+
+      <section id="outcome">
+        <T as="h2" text={ui.projects.outcome} class="heading-comment" />
+        <ul class="mt-3 space-y-3">
+          {
+            (t(project.outcome, baseLocale) ?? []).map((line) => (
+              <li class="flex gap-3 text-base leading-relaxed text-ink">
+                <span class="mt-1 shrink-0 text-signal" aria-hidden="true">
+                  <Icon name="check" size={16} />
+                </span>
+                {line}
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+
+      {/* What it looks like running, before the long-form detail: a reader
+          deciding whether to read three more paragraphs is best served by
+          seeing the thing first. One at a time and slideable rather than a
+          grid — these are not the same shape as each other, and a grid of a
+          landscape window beside a tall phone shot is a column of holes. */}
+      {pictures.screenshots.length > 0 && <Gallery shots={pictures.screenshots} project={project} class="reveal" />}
+
+      {
+        project.detail && (
+          <section class="panel rivets p-6 pl-11 sm:p-8 sm:pl-14">
+            {(t(project.detail, baseLocale) ?? []).map((paragraph) => (
+              <p class="mt-4 text-base leading-relaxed text-ink-dim first:mt-0">{paragraph}</p>
+            ))}
+          </section>
+        )
+      }
+
+      {
+        project.metrics.length > 0 && (
+          <dl class:list={['grid gap-px border border-line bg-line', project.metrics.length % 3 === 0 ? 'sm:grid-cols-3' : project.metrics.length >= 2 && 'sm:grid-cols-2']}>
+            {project.metrics.map((metric) => (
+              <div class="flex flex-col-reverse justify-end bg-hull p-5">
+                <T as="dt" text={metric.label} class="placard mt-1" />
+                <dd class="readout text-xl text-data">{metric.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )
+      }
+
+      {
+        !!project.packages?.length && (
+          <section id="packages">
+            <T as="h2" text={ui.projects.packages} class="heading-comment" />
+            <ul class="mt-3 grid gap-3 sm:grid-cols-2">
+              {project.packages.map((pkg) => (
+                <li class="border border-line bg-hull p-5">
+                  <a href={pkg.url} rel="noopener noreferrer" target="_blank" class="inline-flex items-center gap-2 font-mono text-sm text-ink hover:text-amber">
+                    {pkg.name}
+                    <Icon name="external" size={14} />
+                  </a>
+                  {pkg.description && <T as="p" text={pkg.description} class="mt-1.5 text-sm leading-relaxed text-ink-dim" />}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <section id="stack" class="border-t border-line pt-6">
+        <T as="h2" text={ui.projects.stack} class="heading-comment" />
+        <div class="mt-3 flex flex-wrap gap-2">
+          {
+            project.stack.map((tech) => (
+              <Tech
+                name={tech}
+                class="border border-line bg-hull-2 px-2.5 py-1 font-mono text-[0.72rem] text-ink-dim"
+              />
+            ))
+          }
+        </div>
+      </section>
+    </div>
+
+    <!-- ── The end of the deepest read on the site ──────────────────────
+         Whoever gets here read a full case study. Leaving them on a list of
+         stack chips and an inert footer wastes the one visitor who already
+         decided the work was worth their time. -->
+    <aside class="mt-20 border-t border-line pt-10">
+      <div class="panel rivets p-6 pl-11 sm:p-8 sm:pl-14">
+        <T as="h2" text={ui.projects.closingTitle} class="display-lg text-ink" />
+        <T as="p" text={ui.projects.closingLead} class="mt-4 max-w-xl text-base leading-relaxed text-ink-dim" />
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a href="/#contact" class="btn btn-primary">
+            <Icon name="key" size={16} />
+            <T text={ui.projects.closingCta} />
+          </a>
+          <a href="/projects" class="btn">
+            <Icon name="arrow" size={16} class="rotate-180" />
+            <T text={ui.projects.back} />
+          </a>
+        </div>
+      </div>
+
+      <!--
+        The pager, which was the least obviously clickable thing on the site:
+        two flat `bg-hull` cells with a name and a tagline in them, set in the
+        same border and the same ground as every caption and every pane. It read
+        as a two-column footnote about the neighbouring projects rather than as
+        a way to reach them.
+
+        It now carries the three signals a whole-block link needs at rest:
+        `.block-link`'s accent edge, an accent arrow pointing the way, and a
+        title that answers on hover. The `gap-px` ground went with it, because
+        with only one neighbour it left a grey half-cell, which is why there
+        used to be an empty span here holding the column open.
+      -->
+      {
+        (previous || next) && (
+          <nav
+            aria-label={ts(ui.projects.moreTitle, baseLocale)}
+            class="mt-4 grid gap-4 sm:grid-cols-2"
+          >
+            {previous && (
+              <a href={`/projects/${previous.slug}`} class="block-link group border border-line p-6 no-underline">
+                <span class="flex items-center gap-2">
+                  <Icon name="arrow" size={14} class="go-back rotate-180 shrink-0 text-amber" />
+                  <T text={ui.projects.prevCase} class="placard" />
+                </span>
+                <span class="mt-3 block font-display text-lg text-ink transition-colors group-hover:text-amber">
+                  {previous.name}
+                </span>
+                <T as="span" text={previous.tagline} class="mt-1 block text-sm text-ink-faint" />
+              </a>
+            )}
+            {next && (
+              <a
+                href={`/projects/${next.slug}`}
+                class="block-link block-link-end group border border-line p-6 no-underline sm:col-start-2 sm:text-right"
+              >
+                <span class="flex items-center gap-2 sm:justify-end">
+                  <T text={ui.projects.nextCase} class="placard" />
+                  <Icon name="arrow" size={14} class="go shrink-0 text-amber" />
+                </span>
+                <span class="mt-3 block font-display text-lg text-ink transition-colors group-hover:text-amber">
+                  {next.name}
+                </span>
+                <T as="span" text={next.tagline} class="mt-1 block text-sm text-ink-faint" />
+              </a>
+            )}
+          </nav>
+        )
+      }
+    </aside>
+  </main>
+
+  <Footer profile={profile} />
+</Base>

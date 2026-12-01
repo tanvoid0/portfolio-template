@@ -1,0 +1,131 @@
+---
+/**
+ * Agent tokens: a bearer credential for something that is not a person.
+ *
+ * Same scope list as an access link, a different thing to hold it. What it
+ * opens is the admin API, not the record.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import Icon from '@profile/components/Icon.astro';
+import Alert from '@core/ui/Alert.astro';
+import Field from '@core/ui/Field.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+import { fieldClass } from '@core/ui/field';
+import { TOKEN_PRESETS } from '@core/lib/token-presets';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Agent tokens" active="agents">
+  <PageHeader title="Agent tokens">
+    Credentials for programs rather than for people: issued below, and everything they go on to do is
+    listed underneath.
+  </PageHeader>
+
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start">
+    <!-- Mint -->
+    <form data-agent-form class="panel rivets p-6 lg:sticky lg:top-10">
+      <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Issue an agent token</h2>
+      <p class="mt-2 text-sm leading-relaxed text-ink-dim">
+        An API credential for a program, such as a coding assistant, a script or a scheduled job. Narrower
+        than your password in every direction: only the scopes you tick, expiring on a date, revocable here,
+        and every request it makes is written down below.
+      </p>
+
+      <Field label="Label *" class="mt-6">
+        <input id="ag-label" name="label" required class="field mt-1.5" placeholder="e.g. Claude, content edits" />
+      </Field>
+
+      <Field label="Start from a preset" class="mt-5">
+        <select id="ag-preset" data-agent-preset autocomplete="off" class="field mt-1.5">
+          <option value="">Custom, tick by hand</option>
+          {TOKEN_PRESETS.map((preset) => <option value={preset.id}>{preset.label}</option>)}
+        </select>
+      </Field>
+      <p data-agent-preset-note class="mt-2 text-xs leading-snug text-ink-faint"></p>
+
+      <fieldset class="mt-5">
+        <legend class={fieldClass.label}>Scopes *</legend>
+        <p class="mt-2 text-xs leading-snug text-ink-faint">
+          Everything is off by default. Grant the least that lets the job finish.
+        </p>
+        <div data-agent-scope-list class="mt-3 space-y-2"></div>
+      </fieldset>
+
+      <Field label="Expires in (days)" class="mt-5">
+        <input id="ag-days" name="expiresInDays" type="number" min="1" class="field mt-1.5" />
+      </Field>
+      <p data-agent-ttl-hint class="mt-2 text-xs text-ink-faint"></p>
+
+      <label class="mt-4 flex cursor-pointer gap-3 border border-line p-3 transition-colors hover:border-line-bright">
+        <input data-agent-standing type="checkbox" name="standing" checked class="mt-1 size-4 shrink-0 accent-amber" />
+        <span>
+          <span class="block text-sm text-ink">Keep until I revoke it</span>
+          <span class="mt-0.5 block text-xs leading-snug text-ink-faint">
+            Renews on every use, with no 180 day ceiling, so an agent you set up once keeps working. Left unused
+            for the days above it still lapses, and Refresh brings it back for a month after that.
+          </span>
+        </span>
+      </label>
+
+      <Field label="Internal note" class="mt-4">
+        <textarea
+          id="ag-note"
+          name="note"
+          rows="2"
+          class="field mt-1.5"
+          placeholder="What this token is for, and when it can be deleted…"></textarea>
+      </Field>
+
+      <button type="submit" class={button({ variant: 'primary', class: 'mt-6 w-full' })}>
+        <Icon name="key" size={15} />
+        Generate token
+      </button>
+
+      <Alert data-agent-error hidden role="alert" class="mt-4" />
+
+      <!-- Not a disclaimer. These three are unreachable with any token
+           holding any scope, and somebody deciding what to grant should
+           be able to see that without reading the source. -->
+      <div class="mt-6 border-t border-line pt-5">
+        <p class="placard">Never reachable with a token</p>
+        <ul class="mt-2 space-y-1 text-xs leading-relaxed text-ink-faint">
+          <li>Issuing or revoking access links</li>
+          <li>Reading or restoring a backup</li>
+          <li>Issuing another agent token</li>
+        </ul>
+        <p class="mt-2 text-xs leading-relaxed text-ink-faint">
+          Each is a path from a limited credential to an unlimited one. They stay behind your password.
+        </p>
+      </div>
+    </form>
+
+    <div>
+      <!-- New token reveal: drawn by revealSecret in token-shared.ts, once, after minting. -->
+      <div data-agent-reveal hidden></div>
+
+      <div class="mb-4 flex items-baseline justify-between">
+        <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Issued tokens</h2>
+        <span data-agent-count class="placard"></span>
+      </div>
+
+      <div data-agent-list class="space-y-px bg-line"></div>
+
+      <div class="mt-10 mb-4 flex items-baseline justify-between">
+        <h2 class="font-display text-xl font-600 uppercase tracking-tight text-ink">Agent activity</h2>
+        <span data-agent-log-count class="placard"></span>
+      </div>
+      <p class="mb-4 text-sm leading-relaxed text-ink-dim">
+        Every request made with a token, allowed or refused. A run of refusals is either a script that needs a
+        wider scope or a credential being probed, and those look different in a list.
+      </p>
+      <div data-agent-log class="space-y-px bg-line"></div>
+    </div>
+  </div>
+
+  <script>
+    import { initAgents } from '@core/scripts/dashboard/agents';
+    initAgents();
+  </script>
+</DashboardShell>

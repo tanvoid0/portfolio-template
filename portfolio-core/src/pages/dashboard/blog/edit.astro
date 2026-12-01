@@ -1,0 +1,33 @@
+---
+/**
+ * One post, new or existing. Which one is `?id=`, read by the island, so this
+ * is a static file like the rest of the dashboard.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+import { getSiteContent } from '@lib/content';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '@profile/data/locales';
+
+export const prerender = true;
+
+/* For the signature on a cover card. */
+const { profile } = await getSiteContent();
+const author = ts(profile.name as never, baseLocale);
+---
+
+<DashboardShell title="Edit post" active="blog">
+  <PageHeader title="Edit post">
+    Saving keeps a draft. Publishing puts it on the blog, with no rebuild.
+    <a slot="actions" href="/dashboard/blog" class={button()}>All posts</a>
+  </PageHeader>
+
+  <div data-editor-root data-author={author}></div>
+
+  <script>
+    import { mountIsland } from '@core/components/dashboard/boot';
+    import BlogEditor from '@core/components/dashboard/blog/BlogEditor.tsx';
+    mountIsland(BlogEditor, '[data-editor-root]', (root) => ({ author: root.dataset.author }));
+  </script>
+</DashboardShell>

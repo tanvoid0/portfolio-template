@@ -1,0 +1,66 @@
+---
+/**
+ * Server error page.
+ *
+ * Only the server-rendered surfaces can reach this: `/r/<code>` and the API
+ * routes. Everything else on the site is prerendered, so a failure there is a
+ * build failure, not a request failure. Astro passes the thrown error in as
+ * `Astro.props.error`; it is deliberately not shown — a redemption failure is
+ * usually a blob-store hiccup, and the recipient can do nothing with a stack
+ * trace except forward it somewhere it should not go.
+ */
+import Base from '@profile/layouts/Base.astro';
+import Icon from '@profile/components/Icon.astro';
+import T from '../components/T.astro';
+import { button } from '../ui/button';
+import { eachLocale, ts } from '../lib/i18n';
+import { strings } from '../lib/strings';
+import { baseLocale, locales } from '@profile/data/locales';
+import { getSiteContent } from '../lib/content';
+
+/* The record, not the bundled fallback: a wrong contact address here is a
+   recruiter mailing nowhere. getSiteContent already falls back to
+   defaultContent when the database is unreachable. */
+const { profile } = await getSiteContent();
+const copy = strings.serverError;
+
+/* An href holds one string, so one anchor is emitted per language and the CSS
+   shows the one being read — the same trick the public pages use. */
+const reportHref = eachLocale(
+  locales,
+  (locale) => `mailto:${profile.email}?subject=${encodeURIComponent(ts(copy.reportSubject, locale.code))}`,
+);
+---
+
+<Base title={ts(copy.title, baseLocale)} description={ts(copy.description, baseLocale)} noindex>
+  <main id="main" class="grid min-h-screen place-items-center px-5 py-16">
+    <div class="w-full max-w-lg text-center">
+      <span class="mx-auto grid size-16 place-items-center border border-line-bright bg-hull-2 text-caution">
+        <Icon name="wrench" size={30} />
+      </span>
+
+      <p class="readout mt-8 text-6xl font-500 text-line-bright">500</p>
+      <T as="h1" text={copy.heading} class="display-lg mt-3 text-ink" />
+      <T as="p" text={copy.body} class="mt-4 leading-relaxed text-ink-dim" />
+
+      <div class="mt-9 flex flex-wrap justify-center gap-3">
+        <a href="/" class={button({ variant: 'primary' })}>
+          <T text={strings.returnToProfile} />
+          <Icon name="arrow" size={15} />
+        </a>
+        {
+          locales.map((locale) => (
+            <a
+              href={reportHref[locale.code]}
+              data-l={locales.length > 1 ? locale.code : undefined}
+              class={button()}
+            >
+              <Icon name="mail" size={15} />
+              <T text={copy.report} />
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </main>
+</Base>

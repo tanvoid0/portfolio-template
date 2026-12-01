@@ -1,0 +1,56 @@
+---
+/** Where a post sits in its series: every published part, then the two neighbours. */
+import T from '@core/components/T.astro';
+import { ts } from '@lib/i18n';
+import type { PublicPost } from '@lib/blog/types';
+import { seriesParts } from '../data/blog';
+import { baseLocale } from '../data/locales';
+import { fill, ui } from '../data/ui';
+
+export interface Props {
+  post: PublicPost;
+  all: PublicPost[];
+}
+const { post, all } = Astro.props;
+
+const parts = seriesParts(all, post.series!);
+const at = parts.findIndex((part) => part.id === post.id);
+const neighbours = [
+  { post: parts[at - 1], label: ui.blog.previous, side: 'sm:col-start-1' },
+  { post: parts[at + 1], label: ui.blog.next, side: 'sm:col-start-2 sm:text-right' },
+].filter((entry) => entry.post);
+---
+
+<nav class="mt-14 bg-hull p-5 sm:p-6" aria-labelledby="series-title">
+  <h2 id="series-title" class="text-lead">{post.series}</h2>
+  <p class="readout mt-1 text-sm text-ink-faint">
+    {fill(ts(ui.blog.part, baseLocale), { n: at + 1, total: parts.length })}
+  </p>
+  <ol class="mt-3 list-decimal pl-5">
+    {
+      parts.map((part) => (
+        <li>
+          {part.id === post.id ? (
+            <span class="flex min-h-10 items-center font-600" aria-current="page">{part.title}</span>
+          ) : (
+            <a href={`/blog/${part.slug}`} class="flex min-h-10 items-center text-amber underline-offset-4 hover:underline">
+              {part.title}
+            </a>
+          )}
+        </li>
+      ))
+    }
+  </ol>
+  {
+    neighbours.length > 0 && (
+      <div class="mt-4 grid gap-3 sm:grid-cols-2">
+        {neighbours.map((entry) => (
+          <a href={`/blog/${entry.post!.slug}`} class={`block-link block p-4 ${entry.side}`}>
+            <T text={entry.label} class="block text-sm text-ink-faint" />
+            <span class="block">{entry.post!.title}</span>
+          </a>
+        ))}
+      </div>
+    )
+  }
+</nav>

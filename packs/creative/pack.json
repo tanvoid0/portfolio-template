@@ -1,0 +1,92 @@
+{
+  "label": "Design, art, photography and architecture",
+  "look": "editorial",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "gallery",
+        "source": "portfolio"
+      },
+      {
+        "block": "cards",
+        "source": "clients"
+      },
+      {
+        "block": "skills"
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "portfolio": {
+      "label": "Selected work",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Piece",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What it was for",
+          "type": "text"
+        },
+        {
+          "key": "image",
+          "label": "Picture",
+          "type": "image"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        },
+        {
+          "key": "link",
+          "label": "Link",
+          "type": "url"
+        }
+      ],
+      "items": []
+    },
+    "clients": {
+      "label": "Who I have worked with",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Client",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What I did",
+          "type": "text"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "Which pieces of work may be shown, and do you have pictures of them? Only your own work, or work you have permission to show.",
+    "Which clients may be named?"
+  ]
+}

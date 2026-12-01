@@ -1,0 +1,316 @@
+{
+  "profile": {
+    "name": "Alex Sample",
+    "headline": "Events coordinator for community venues",
+    "roleTitles": [
+      "Events Coordinator",
+      "Venue Coordinator"
+    ],
+    "summary": "Events coordinator in Norwich who runs concerts, markets and community days for small venues. Plans backwards from the moment the doors open, keeps one running order that everybody can read, and briefs volunteers so they can make a decision without hunting for someone. Happiest when the audience never learns that anything changed.",
+    "shortSummary": "I run events that feel unhurried to the people attending them. Concerts, markets and community days, with one running order, a clear briefing and a plan for rain.",
+    "shortSummaryEmphasis": [
+      "feel unhurried",
+      "a plan for rain"
+    ],
+    "location": "Norwich",
+    "locationRegion": "Norwich, United Kingdom",
+    "countryCode": "GB",
+    "email": "alex.sample@example.com",
+    "linkedin": "https://example.com/linkedin",
+    "github": "",
+    "availability": "Open to coordinator roles at arts and community venues.",
+    "workAuth": "Authorised to work in the United Kingdom.",
+    "noticePeriod": "One month",
+    "yearsExperience": 7,
+    "jobTitleForSchema": "Events Coordinator",
+    "soughtRole": "Coordinating events at arts and community venues",
+    "knowsAbout": [
+      "Event planning",
+      "Volunteer coordination",
+      "Venue operations",
+      "Risk assessment"
+    ],
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      },
+      {
+        "name": "French",
+        "level": "Conversational",
+        "code": "fr"
+      }
+    ],
+    "seoTitle": "Alex Sample, events coordinator in Norwich",
+    "seoDescription": "Demo portfolio of an invented person: an events coordinator who runs concerts, markets and community days.",
+    "summaries": {
+      "general": "Events coordinator in Norwich who runs concerts, markets and community days for small venues. Plans backwards from the moment the doors open, keeps one running order that everybody can read, and briefs volunteers so they can make a decision without hunting for someone. Happiest when the audience never learns that anything changed.",
+      "outdoor": "Events coordinator in Norwich with a taste for the outdoor part of the programme: courtyard markets, open air concerts and the community days that depend on the weather. Draws the site plan early, agrees who may call off what and by when, and keeps an indoor fallback ready so that traders and performers know where they will stand whatever the sky does."
+    }
+  },
+  "employment": [
+    {
+      "id": "arts-centre",
+      "role": "Events Coordinator",
+      "company": "Northwind Arts Centre",
+      "companyShort": "Northwind",
+      "location": "Norwich",
+      "country": "United Kingdom",
+      "start": "2021-04",
+      "end": null,
+      "team": "Two staff and a rota of volunteers",
+      "summary": "Plans and runs the public programme in the main hall and courtyard.",
+      "duties": [
+        "Plan the year’s programme with the director and the finance officer.",
+        "Book performers, traders and suppliers, and keep their paperwork in date.",
+        "Brief volunteers and run the day from a single running order.",
+        "Wrote the risk assessments for 40 public events a year and reviewed each one afterwards.",
+        "Trained 12 new volunteers each season to run a door, a stall row or a cloakroom."
+      ],
+      "impact": [
+        {
+          "metric": "Public events",
+          "value": "about 40 a year"
+        },
+        {
+          "metric": "Volunteer rota",
+          "value": "60 people, filled a month ahead"
+        }
+      ],
+      "stack": [],
+      "tags": []
+    },
+    {
+      "id": "hall",
+      "role": "Venue Assistant",
+      "company": "Contoso Hall",
+      "companyShort": "Contoso Hall",
+      "location": "Ipswich",
+      "country": "United Kingdom",
+      "start": "2018-06",
+      "end": "2021-03",
+      "team": "Front of house team",
+      "summary": "Set up rooms, looked after hirers and learned what goes wrong at six o’clock.",
+      "duties": [
+        "Set up and cleared rooms for hires and performances.",
+        "Kept the bookings calendar and chased deposits.",
+        "Answered about 20 enquiries from hirers each week."
+      ],
+      "impact": [
+        {
+          "metric": "Double bookings",
+          "value": "none after the calendar was shared"
+        }
+      ],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "planning",
+      "label": "Planning",
+      "kind": "other",
+      "icon": "",
+      "blurb": "What happens in the weeks before.",
+      "items": [
+        {
+          "name": "Programming"
+        },
+        {
+          "name": "Budgets"
+        },
+        {
+          "name": "Supplier booking"
+        },
+        {
+          "name": "Risk assessments"
+        }
+      ]
+    },
+    {
+      "id": "onday",
+      "label": "On the day",
+      "kind": "other",
+      "icon": "",
+      "blurb": "What happens once people arrive.",
+      "items": [
+        {
+          "name": "Running orders"
+        },
+        {
+          "name": "Volunteer briefings"
+        },
+        {
+          "name": "First aid"
+        },
+        {
+          "name": "Access arrangements"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "label": "Tools",
+      "kind": "other",
+      "icon": "",
+      "blurb": "Nothing exotic, used well.",
+      "items": [
+        {
+          "name": "Spreadsheets"
+        },
+        {
+          "name": "Ticketing systems"
+        },
+        {
+          "name": "Shared calendars"
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "courtyard-plan",
+      "slug": "courtyard-plan",
+      "name": "Courtyard plan",
+      "kind": "side",
+      "status": "live",
+      "period": "2025",
+      "role": "Author",
+      "tagline": "A stall plan that survives a change in the weather.",
+      "problem": "Moving a market indoors meant redrawing every pitch on the day.",
+      "approach": "Draw the courtyard and the hall plans together, with the same pitch numbers.",
+      "outcome": [
+        "Traders find their pitch indoors without asking."
+      ],
+      "stack": [],
+      "repoUrl": "",
+      "liveUrl": "",
+      "metrics": []
+    }
+  ],
+  "systems": [],
+  "practices": [
+    {
+      "name": "One running order",
+      "detail": "One page, one version, printed on the morning.",
+      "category": "delivery"
+    },
+    {
+      "name": "A plan for rain",
+      "detail": "Decided in advance, with a time by which to call it.",
+      "category": "operations"
+    },
+    {
+      "name": "Brief for decisions",
+      "detail": "Volunteers hear what they may decide without asking.",
+      "category": "collaboration"
+    }
+  ],
+  "certifications": [
+    {
+      "code": "FAW",
+      "title": "First aid at work",
+      "issuer": "Example Training",
+      "status": "passed",
+      "issued": "2025"
+    },
+    {
+      "code": "ESM",
+      "title": "Event safety management",
+      "issuer": "Example Institute",
+      "status": "planned",
+      "issued": ""
+    },
+    {
+      "code": "PLH",
+      "title": "Personal licence for alcohol sales",
+      "issuer": "Example Council",
+      "status": "passed",
+      "issued": "2022"
+    },
+    {
+      "code": "FH2",
+      "title": "Food hygiene, level 2",
+      "issuer": "Example Awards",
+      "status": "passed",
+      "issued": "2023"
+    }
+  ],
+  "education": [
+    {
+      "degree": "BA",
+      "field": "Events Management",
+      "institution": "Example University",
+      "location": "United Kingdom",
+      "start": "2015",
+      "end": "2018"
+    }
+  ],
+  "achievements": [
+    {
+      "title": "Volunteer team of the year",
+      "detail": "Awarded to the courtyard market crew.",
+      "year": "2024"
+    }
+  ],
+  "testimonials": [],
+  "stats": [
+    {
+      "label": "Events a year",
+      "value": "40",
+      "note": "Demo figure. Say what you counted."
+    },
+    {
+      "label": "Volunteers briefed",
+      "value": "60",
+      "note": "On the current rota."
+    },
+    {
+      "label": "Running events",
+      "value": "7",
+      "unit": "yrs",
+      "note": "Arts and community venues."
+    }
+  ],
+  "collections": {
+    "events": {
+      "label": "Events I have run",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Event",
+          "type": "text"
+        },
+        {
+          "key": "detail",
+          "label": "What I did",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Courtyard winter market",
+          "detail": "Thirty stalls over two evenings, moved indoors in a storm without losing a trader.",
+          "year": "2025"
+        },
+        {
+          "title": "Open stage season",
+          "detail": "A monthly night for first-time performers, with a quiet room beside the hall.",
+          "year": "2024"
+        },
+        {
+          "title": "Neighbourhood repair day",
+          "detail": "Found the volunteers, the tools and the tea.",
+          "year": "2023"
+        }
+      ]
+    }
+  }
+}

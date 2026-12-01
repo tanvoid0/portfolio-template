@@ -1,0 +1,153 @@
+---
+/**
+ * The evidence, led by a before and after.
+ *
+ * The record's stat whose value reads `before → after` is set as two figures
+ * side by side, as large as half the page allows: the slow one and the fast
+ * one, the same ink, the difference left to the digits. Under the slow figure
+ * a countdown starts when the comparison comes into view, so a reader who
+ * glances at "12s" also watches how long twelve seconds is. Without a
+ * script it is a plain sentence that is never shown, and the figures stand on
+ * their own.
+ *
+ * The remaining stats follow as a row of figures with what each one measured.
+ * Nothing here is typed into the component: change a stat in the dashboard and
+ * this section follows on the next build.
+ */
+import T from '@core/components/T.astro';
+import { ts } from '@lib/i18n';
+import { baseLocale } from '../data/locales';
+import { fill, ui } from '../data/ui';
+import type { SiteContent } from '../data/types';
+
+export interface Props {
+  stats: SiteContent['stats'];
+}
+const { stats } = Astro.props;
+
+const pair = stats.find((stat) => stat.value.includes('→'));
+const [before, after] = pair ? pair.value.split('→').map((part) => part.trim()) : [];
+const others = stats.filter((stat) => stat !== pair);
+
+/* Whole seconds in the slow figure, for the countdown. "12s" and "12 s" both
+   read; a value in anything but seconds gets no countdown. */
+const seconds = before && /^\d+(\.\d+)?\s*s$/i.test(before) ? Math.round(parseFloat(before)) : 0;
+---
+
+{
+  stats.length > 0 && (
+    <section id="evidence" aria-labelledby="evidence-heading" class="overflow-hidden py-16 sm:py-20">
+      <div class="mx-auto max-w-[1200px] px-5 sm:px-8">
+        {pair && before && after ? (
+          <>
+            <div class="grid gap-6 lg:grid-cols-12 lg:gap-8">
+              <T as="h2" id="evidence-heading" text={pair.label} class="display-lg reveal text-ink lg:col-span-5" />
+              {pair.note && (
+                <T
+                  as="p"
+                  text={pair.note}
+                  class="reveal max-w-[52ch] text-ink lg:col-span-6 lg:col-start-7 lg:pt-2"
+                  style="--reveal-delay: 80ms"
+                />
+              )}
+            </div>
+
+            <div class="mt-10 grid gap-x-8 gap-y-10 sm:mt-14 sm:grid-cols-2">
+              <figure class="reveal min-w-0" style="--reveal-delay: 120ms">
+                <figcaption class="text-ink-faint"><T text={ui.proof.before} /></figcaption>
+                <p class="specimen readout text-ink" aria-hidden="true">{before}</p>
+                {seconds > 0 && (
+                  <p
+                    class="mt-5 max-w-[34ch] text-ink-dim"
+                    data-countdown={seconds}
+                    data-template={ts(ui.proof.waiting, baseLocale)}
+                    data-done={ts(ui.proof.waited, baseLocale)}
+                    aria-live="off"
+                    hidden
+                  >
+                    {fill(ts(ui.proof.waiting, baseLocale), { n: seconds })}
+                  </p>
+                )}
+              </figure>
+              <figure class="reveal min-w-0" style="--reveal-delay: 220ms">
+                <figcaption class="text-ink-faint"><T text={ui.proof.after} /></figcaption>
+                <p class="specimen readout text-amber" aria-hidden="true">{after}</p>
+              </figure>
+              {/* The figures are drawn for the eye; this is the sentence a screen
+                  reader gets instead. */}
+              <p class="sr-only">
+                {ts(pair.label, baseLocale)}: {before} → {after}
+              </p>
+            </div>
+          </>
+        ) : (
+          <T as="h2" id="evidence-heading" text={ui.proof.alone} class="display-lg reveal text-ink" />
+        )}
+
+        {others.length > 0 && (
+          <dl class:list={['grid gap-x-8 gap-y-12 sm:grid-cols-3', pair ? 'mt-14 sm:mt-16' : 'mt-10']}>
+            {others.map((stat, index) => (
+              <div class="reveal flex flex-col" style={`--reveal-delay: ${index * 90}ms`}>
+                <T as="dt" text={stat.label} class="order-2 mt-3 font-600 text-ink" />
+                <dd class="readout order-1 text-head text-ink">
+                  {stat.value}
+                  {stat.unit && <span class="ml-1 text-lead text-ink-dim">{stat.unit}</span>}
+                </dd>
+                {stat.note && <T as="dd" text={stat.note} class="order-3 mt-2 max-w-[34ch] text-ink-dim" />}
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </section>
+  )
+}
+
+<style>
+  /* Two figures, each about half the page wide. Tight leading so the digits
+     sit right under their caption; the size is what makes the point. */
+  .specimen {
+    margin-top: 0.25rem;
+    font-size: clamp(5rem, 40vw, 10rem);
+    font-weight: 500;
+    line-height: 0.85;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .specimen {
+      font-size: clamp(6rem, 16vw, 14rem);
+    }
+  }
+</style>
+
+<script>
+  /* The countdown. Starts once, the first time the slow figure is on screen,
+     and ticks once a second: text changing, nothing moving, so it runs the
+     same with reduced motion. */
+  for (const line of document.querySelectorAll<HTMLElement>('[data-countdown]')) {
+    const total = Number(line.dataset.countdown);
+    const template = line.dataset.template ?? '';
+    const done = line.dataset.done ?? '';
+    if (!total || !template) continue;
+    line.hidden = false;
+
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      const started = Date.now();
+      const tick = () => {
+        const left = total - Math.floor((Date.now() - started) / 1000);
+        if (left <= 0) {
+          line.textContent = done;
+          return;
+        }
+        line.textContent = template.replace('{n}', String(left));
+        window.setTimeout(tick, 1000 - ((Date.now() - started) % 1000));
+      };
+      tick();
+    }, { threshold: 0.6 });
+    observer.observe(line.closest('figure') ?? line);
+  }
+</script>

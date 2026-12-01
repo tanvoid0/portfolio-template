@@ -1,0 +1,114 @@
+---
+/**
+ * Degrees, certificates, and the things that happened before the job titles.
+ *
+ * Achievements are here rather than dropped because they can be the only
+ * evidence of what somebody did when nobody was paying them to do it, and they
+ * cost four lines.
+ */
+import T from '@core/components/T.astro';
+import { ts } from '@lib/i18n';
+import { locales } from '../data/locales';
+import { ui } from '../data/ui';
+import type { Achievement, Certification, Education } from '../data/types';
+
+export interface Props {
+  certifications: Certification[];
+  education: Education[];
+  achievements: Achievement[];
+}
+const { certifications, education, achievements } = Astro.props;
+
+const statusTone: Record<Certification['status'], string> = {
+  passed: 'annunciator-ok',
+  'in-progress': 'annunciator-active',
+  planned: 'annunciator-idle',
+};
+
+/** "May 2030", formatted per language, like every other date on the page. */
+const month = (iso: string, tag: string): string => {
+  if (!iso) return '';
+  const [year, m] = iso.split('-');
+  return m
+    ? new Date(Number(year), Number(m) - 1, 1).toLocaleDateString(tag, { month: 'short', year: 'numeric' })
+    : year!;
+};
+
+const heading = 'text-lead font-500 text-ink';
+---
+
+<div class="grid gap-x-12 gap-y-16 lg:grid-cols-2">
+  <!-- ── Education and certificates ───────────────────────────────────── -->
+  <section class="reveal">
+    {education.length > 0 && <T as="h3" text={ui.certs.academicTitle} class={heading} />}
+
+    <ol class="mt-6 space-y-8">
+      {
+        education.map((entry) => (
+          <li>
+            <h4 class="font-600 text-ink">
+              {entry.degree} <T text={entry.field} />
+            </h4>
+            <p class="mt-1 text-ink-dim">
+              {entry.institution}
+              {entry.location && <>, <T text={entry.location} /></>}
+            </p>
+            <p class="readout mt-1 text-sm text-ink-faint">
+              {locales.map((locale) => (
+                <span data-l={locales.length > 1 ? locale.code : undefined} lang={locale.html}>
+                  {[month(entry.start, locale.html), month(entry.end, locale.html)].filter(Boolean).join(` ${ts(ui.work.to, locale.code)} `)}
+                </span>
+              ))}
+            </p>
+            {entry.note && <T as="p" text={entry.note} class="mt-2 max-w-[60ch] text-sm text-ink-dim" />}
+          </li>
+        ))
+      }
+    </ol>
+
+    <!-- Hidden entirely when there are none: a heading over an empty list
+         reads as something missing rather than something not applicable. -->
+    {
+      certifications.length > 0 && (
+        <>
+          <T as="h3" text={ui.certs.title} class={`${heading} mt-16`} />
+          <ul class="mt-6 space-y-6">
+            {certifications.map((cert) => (
+              <li class="flex flex-wrap items-start justify-between gap-x-5 gap-y-2">
+                <div class="min-w-0">
+                  <T as="h4" text={cert.title} class="font-600 text-ink" />
+                  <p class="mt-1 text-ink-dim">
+                    {cert.issuer}
+                    {cert.issued && <span class="readout ml-2 text-sm text-ink-faint">{cert.issued}</span>}
+                  </p>
+                </div>
+                <span class={`annunciator ${statusTone[cert.status]}`}>
+                  <T text={ui.certs.statusLabel[cert.status]} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )
+    }
+  </section>
+
+  <!-- ── Achievements ──────────────────────────────────────────────────── -->
+  <section class="reveal" style="--reveal-delay: 120ms">
+    {achievements.length > 0 && <T as="h3" text={ui.certs.achievementsTitle} class={heading} />}
+
+    <ol class="mt-6 space-y-8">
+      {
+        achievements.map((entry) => (
+          <li class="grid grid-cols-[4rem_1fr] gap-4">
+            <span class="readout text-ink-faint">{entry.year}</span>
+            <div class="min-w-0">
+              <T as="h4" text={entry.title} class="font-600 text-ink" />
+              <T as="p" text={entry.detail} class="mt-1 text-ink-dim" />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+</div>

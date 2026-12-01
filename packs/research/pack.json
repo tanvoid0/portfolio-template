@@ -1,0 +1,166 @@
+{
+  "label": "Research and academia",
+  "look": "editorial",
+  "layout": {
+    "home": [
+      {
+        "block": "hero"
+      },
+      {
+        "block": "intro"
+      },
+      {
+        "block": "tiles",
+        "source": "metrics"
+      },
+      {
+        "block": "table",
+        "source": "publications"
+      },
+      {
+        "block": "line",
+        "source": "citations",
+        "fields": {
+          "date": "year",
+          "value": "citations"
+        }
+      },
+      {
+        "block": "skills",
+        "title": "Methods and tools"
+      },
+      {
+        "block": "contact"
+      }
+    ],
+    "experience": [
+      {
+        "block": "work"
+      },
+      {
+        "block": "education"
+      },
+      {
+        "block": "timeline",
+        "source": "talks"
+      },
+      {
+        "block": "table",
+        "source": "funding"
+      },
+      {
+        "block": "practices"
+      },
+      {
+        "block": "references"
+      }
+    ]
+  },
+  "collections": {
+    "metrics": {
+      "label": "At a glance",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Measure",
+          "type": "text"
+        },
+        {
+          "key": "value",
+          "label": "Count",
+          "type": "number"
+        }
+      ],
+      "items": []
+    },
+    "publications": {
+      "label": "Publications",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text"
+        },
+        {
+          "key": "venue",
+          "label": "Venue",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        },
+        {
+          "key": "link",
+          "label": "Link",
+          "type": "url"
+        }
+      ],
+      "items": []
+    },
+    "citations": {
+      "label": "Citations by year",
+      "fields": [
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        },
+        {
+          "key": "citations",
+          "label": "Citations",
+          "type": "number"
+        }
+      ],
+      "items": []
+    },
+    "talks": {
+      "label": "Talks",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text"
+        },
+        {
+          "key": "venue",
+          "label": "Where",
+          "type": "text"
+        },
+        {
+          "key": "date",
+          "label": "Date",
+          "type": "date"
+        }
+      ],
+      "items": []
+    },
+    "funding": {
+      "label": "Funding",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Grant",
+          "type": "text"
+        },
+        {
+          "key": "funder",
+          "label": "Funder",
+          "type": "text"
+        },
+        {
+          "key": "year",
+          "label": "Year",
+          "type": "date"
+        }
+      ],
+      "items": []
+    }
+  },
+  "questions": [
+    "Do you have a publication list: a BibTeX file, an ORCID export, or a CV that lists them?",
+    "Do you have citation counts by year you can paste? Leave the chart out if not.",
+    "Any talks or funding to list?"
+  ]
+}

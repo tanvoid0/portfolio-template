@@ -1,0 +1,43 @@
+---
+/** Every post, with its state and view count. Writing one is `blog/edit`. */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+import { input } from '@core/ui/field';
+import { POST_STATES } from '@lib/blog/status';
+
+export const prerender = true;
+---
+
+<DashboardShell title="Blog" active="blog">
+  <PageHeader title="Blog">
+    Drafts and published posts.
+    <a slot="actions" href="/dashboard/blog/edit" class={button({ variant: 'primary' })}>New post</a>
+  </PageHeader>
+
+  <div class="mb-3 flex flex-wrap items-center gap-2">
+    <input
+      type="search"
+      autocomplete="off"
+      data-post-search
+      data-shortcut-search
+      class={input({ row: true, class: 'min-w-[14rem] flex-1' })}
+      placeholder="Search titles and tags"
+      aria-label="Search posts"
+    />
+    <select data-post-status class={input({ row: true, class: 'w-auto' })} aria-label="Status">
+      <option value="">Any status</option>
+      {Object.entries(POST_STATES).map(([value, { label }]) => <option value={value}>{label}</option>)}
+    </select>
+    <select data-post-category class={input({ row: true, class: 'w-auto' })} aria-label="Category">
+      <option value="">Any category</option>
+    </select>
+  </div>
+
+  <ul data-post-list class="space-y-px bg-line"></ul>
+
+  <script>
+    import { initBlogList } from '@core/scripts/dashboard/blog';
+    initBlogList();
+  </script>
+</DashboardShell>

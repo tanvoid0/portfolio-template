@@ -1,0 +1,151 @@
+---
+import Base from '../layouts/Base.astro';
+import Blocks from '../blocks/Blocks.astro';
+import { layout } from '../data/layout';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { ts } from '@lib/i18n';
+import { clamp } from '@lib/format';
+import { baseLocale, locales } from '../data/locales';
+import { getSiteContent } from '../content';
+
+const content = await getSiteContent();
+/* The work record, the practices, the references and the education render on
+   `/experience` now — but `education` and `certifications` are still read here,
+   because the Person schema is the whole record regardless of which page draws
+   which part of it. A crawler follows one entity, not one route. */
+const { profile, employment, stackGroups, certifications, education } = content;
+
+const site = Astro.site!.href.replace(/\/$/, '');
+
+/* One URL serves every language, so the head — title, description, structured
+   data — is written in the base locale. Anything localised is resolved with
+   `ts()` here so the choice is visible rather than accidental. */
+const en = (value: unknown) => ts(value as never, baseLocale);
+
+// Editable from the dashboard, which also grades their length against what a
+// search result actually displays. When unset, both derive from the record
+// rather than a frozen literal: the name and role for the title, the short
+// summary clamped to the same 160-char cap the dashboard enforces for the
+// description. So the page is never left without either, and nothing personal
+// is hand-written into source that ships to a public repo.
+const title = en(profile.seoTitle).trim() || `${profile.name}: ${en(profile.jobTitleForSchema)}`;
+const description = en(profile.seoDescription).trim() || clamp(en(profile.shortSummary), 160);
+
+/* -------------------------------------------------------------------------- */
+/* Structured data — what gets a rich result, and what ATS crawlers and AI      */
+/* recruiting tools parse. Person is the primary entity.                        */
+/* -------------------------------------------------------------------------- */
+
+const technologies = [...new Set(stackGroups.flatMap((group) => group.items.map((item) => item.name)))];
+
+/* The subjects a recruiting tool matches on, as distinct from the tool names
+   above. They are the record's, as is the role being sought. */
+const knowsAbout = [...new Set([...technologies, ...(profile.knowsAbout ?? [])])];
+const soughtRole = en(profile.soughtRole);
+
+const current = employment.find((e) => !e.end);
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  '@id': `${site}/#person`,
+  name: profile.name,
+  jobTitle: en(profile.jobTitleForSchema),
+  description: en(profile.summary),
+  url: site,
+  image: `${site}/og.png`,
+  email: `mailto:${profile.email}`,
+  sameAs: [profile.linkedin, profile.github].filter(Boolean),
+  knowsLanguage: profile.languagesSpoken.map((language) => ({
+    '@type': 'Language',
+    name: en(language.name),
+    alternateName: language.code,
+  })),
+  ...(en(profile.location) && {
+    address: { '@type': 'PostalAddress', addressLocality: en(profile.location), addressCountry: profile.countryCode },
+  }),
+  ...(current && { worksFor: { '@type': 'Organization', name: current.company } }),
+  alumniOf: education.map((entry) => ({
+    '@type': 'CollegeOrUniversity',
+    name: entry.institution,
+    ...(en(entry.location) && { address: { '@type': 'PostalAddress', addressLocality: en(entry.location) } }),
+  })),
+  hasCredential: [
+    ...education.map((entry) => ({
+      '@type': 'EducationalOccupationalCredential',
+      credentialCategory: 'qualification',
+      name: `${entry.degree} ${en(entry.field)}`,
+    })),
+    ...certifications
+      .filter((cert) => cert.status === 'passed')
+      .map((cert) => ({
+        '@type': 'EducationalOccupationalCredential',
+        credentialCategory: 'certificate',
+        name: en(cert.title),
+        recognizedBy: { '@type': 'Organization', name: cert.issuer },
+      })),
+  ],
+  knowsAbout,
+  ...(soughtRole && {
+    seeks: { '@type': 'Demand', name: soughtRole, description: en(profile.availability) },
+  }),
+};
+
+const profilePageSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  '@id': `${site}/#profilepage`,
+  url: site,
+  name: title,
+  description,
+  // Every language the page carries, not just the one the head is written in.
+  inLanguage: locales.map((locale) => locale.html),
+  mainEntity: { '@id': `${site}/#person` },
+  dateModified: new Date().toISOString().slice(0, 10),
+};
+
+const websiteSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  '@id': `${site}/#website`,
+  url: site,
+  name: `${profile.name}, ${en(profile.jobTitleForSchema)}`,
+  description,
+  inLanguage: locales.map((locale) => locale.html),
+  publisher: { '@id': `${site}/#person` },
+};
+
+/* The full ItemList lives on `/projects`, which is the projects' own page and
+   the better place for a list schema. What stays here is the pointer to it, so
+   a crawler that only ever reads the homepage still learns the list exists and
+   where to find it. */
+const projectsSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'CollectionPage',
+  '@id': `${site}/projects#list`,
+  url: `${site}/projects`,
+  name: 'Projects',
+  about: { '@id': `${site}/#person` },
+};
+
+const breadcrumbSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+    itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Work', item: site }],
+};
+---
+
+<Base
+  title={title}
+  description={description}
+  ogType="profile"
+  schema={[personSchema, profilePageSchema, websiteSchema, projectsSchema, breadcrumbSchema]}
+>
+  <Header name={profile.name} />
+
+  <main id="main">
+    <Blocks sections={layout.home} content={content} />
+  </main>
+
+  <Footer profile={profile} />
+</Base>

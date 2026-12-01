@@ -1,0 +1,38 @@
+---
+/**
+ * The language switch. Renders nothing on a single-language site.
+ *
+ * The label is the language you would move *to*, and it is chosen by the same
+ * `[data-l]` CSS as everything else — so the button reads correctly before any
+ * JavaScript runs, and keeps reading correctly if none ever does. `lang.ts`
+ * only adds the click handler and the spoken label.
+ *
+ * Each profile passes its own classes; the markup is shared so the behaviour
+ * cannot drift between sites.
+ */
+import { locales } from '@profile/data/locales';
+
+export interface Props {
+  class?: string;
+}
+
+const { class: className = '' } = Astro.props;
+const next = (index: number) => locales[(index + 1) % locales.length]!;
+---
+
+{
+  locales.length > 1 && (
+    <button
+      type="button"
+      data-lang-toggle
+      class={className}
+      aria-label={`${next(0).name} — ${next(0).label}`}
+    >
+      {locales.map((spec, index) => (
+        <span data-l={spec.code} lang={next(index).html}>
+          {next(index).label}
+        </span>
+      ))}
+    </button>
+  )
+}

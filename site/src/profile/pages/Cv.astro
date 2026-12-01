@@ -1,0 +1,62 @@
+---
+/**
+ * `/cv` — the public CV, as a standalone document a recruiter can save.
+ *
+ * ## Why this exists next to the gated record
+ *
+ * The access link is still the way to the *detailed* record: per-engagement
+ * technical detail, certificates, transcripts, phone number, postal address.
+ * That gate is the point of the site and nothing here weakens it.
+ *
+ * What the gate was also doing, unintentionally, was withholding the ordinary
+ * thing every recruiter needs before they can put a name forward — a CV. So
+ * this page publishes the version built from PUBLIC content only, which is the
+ * same set of facts already rendered across the site, laid out the way an
+ * applicant tracking system expects to read them.
+ *
+ * ## What it cannot leak
+ *
+ * `buildBaselineCv` takes the private record as its second argument and this
+ * passes `null`. That is not a convention, it is the mechanism: with no private
+ * record the header falls back to the public email and the public
+ * `locationRegion` (a city and a country, never a street), and the phone line
+ * renders empty and is dropped. There is no code path from this route to
+ * `getPrivateData`.
+ *
+ * ## `flow`, not `paginated`
+ *
+ * The shared renderer's `paginated` mode measures the document with an inline
+ * `<script>` so it can lay out real A4 page boxes and set `@page { margin: 0 }`,
+ * which is what stops Chrome printing its own header and footer over the text.
+ * This site's CSP is `script-src 'self'` and blocks inline script, so that
+ * measuring pass would never run — leaving a document with no page margins and
+ * no pagination, i.e. text against the paper edge.
+ *
+ * `flow` mode has no script and declares conventional `@page` margins, so it
+ * prints correctly with nothing executing. The cost is the browser's own
+ * header and footer, which on a CV is a dateline and this site's URL.
+ *
+ * ## Why the whole document, and not a section of the page
+ *
+ * `renderHtml` returns a complete `<!doctype html>` document, so this route
+ * emits it verbatim rather than wrapping it in `Base.astro`. A CV that carries
+ * the site's navigation, fonts and colour into an ATS text extraction is a CV
+ * that parses into nonsense — the shared renderer's whole job is to be boring,
+ * and putting the site's chrome back around it would undo that.
+ *
+ * `set:html` is safe here because every field the renderer interpolates goes
+ * through its own `esc()`; the input is our own record either way.
+ */
+import { renderHtml } from '@lib/documents';
+import { getSiteContent } from '../content';
+import { buildBaselineCv } from '../cv';
+
+/* `null` for the private record — see the note above. This is the line that
+   decides what the page can contain. */
+const document = buildBaselineCv(await getSiteContent(), null);
+/* A print and ATS copy of the home page, not a page to rank: noindex, added here
+   because the renderer's document is emitted verbatim, so Base.astro never wraps it. */
+const html = renderHtml(document, 'flow').replace('<head>', '<head><meta name="robots" content="noindex" />');
+---
+
+<Fragment set:html={html} />

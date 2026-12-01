@@ -1,0 +1,21 @@
+{
+  "siteUrl": "",
+  "locale": "en-GB",
+  "currency": "GBP",
+  "region": "uk",
+  "accessLinks": true,
+  "summaryVariants": {
+    "fallback": "general",
+    "labels": {
+      "general": "Whole programme",
+      "outdoor": "Outdoor events first"
+    },
+    "rules": [
+      {
+        "key": "outdoor",
+        "title": "\\b(festival|outdoor|open air|market)\\b",
+        "body": "\\b(festivals?|outdoor|open air|marquees?|stall(?:holder)?s?|traders?|crowds?)\\b"
+      }
+    ]
+  }
+}

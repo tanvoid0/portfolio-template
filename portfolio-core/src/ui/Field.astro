@@ -1,0 +1,24 @@
+---
+/**
+ * A caption, the control in the slot, and an optional line of help, inside one
+ * `<label>` so the whole of it is the control's click target.
+ * @see `field.ts`
+ */
+import { fieldClass } from './field';
+import { cx } from './variants';
+
+interface Props {
+  label: string;
+  hint?: string;
+  /** Layout for the wrapper: `sm:col-span-2`, `mt-4`. */
+  class?: string;
+}
+
+const { label, hint, class: className } = Astro.props;
+---
+
+<label class={cx(fieldClass.root, className)}>
+  <span class={fieldClass.label}>{label}</span>
+  <slot />
+  {hint && <span class={fieldClass.hint}>{hint}</span>}
+</label>

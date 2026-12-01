@@ -1,0 +1,107 @@
+{
+  "profile": {
+    "name": "Sofia Example",
+    "headline": "Front of house supervisor",
+    "roleTitles": [],
+    "summary": "An invented supervisor who remembers regulars, trains new starters and keeps a busy Saturday calm.",
+    "shortSummary": "An invented supervisor who remembers regulars, trains new starters and keeps a busy Saturday calm.",
+    "location": "York",
+    "locationRegion": "York, United Kingdom",
+    "countryCode": "GB",
+    "email": "sofia@example.com",
+    "linkedin": "",
+    "github": "",
+    "availability": "",
+    "workAuth": "",
+    "noticePeriod": "",
+    "yearsExperience": 0,
+    "jobTitleForSchema": "Front of house supervisor",
+    "languagesSpoken": [
+      {
+        "name": "English",
+        "level": "Native",
+        "code": "en"
+      }
+    ]
+  },
+  "employment": [
+    {
+      "id": "cafe",
+      "role": "Supervisor",
+      "company": "Example Kitchen",
+      "companyShort": "Kitchen",
+      "location": "York",
+      "country": "United Kingdom",
+      "start": "2023-05",
+      "end": null,
+      "team": "",
+      "summary": "Running shifts front of house.",
+      "duties": [
+        "Open and close, and train new starters."
+      ],
+      "impact": [],
+      "stack": [],
+      "tags": []
+    }
+  ],
+  "stackGroups": [
+    {
+      "id": "main",
+      "label": "What I do well",
+      "kind": "other",
+      "icon": "",
+      "blurb": "",
+      "items": [
+        {
+          "name": "Shift supervision"
+        },
+        {
+          "name": "Cash handling"
+        },
+        {
+          "name": "Complaints"
+        },
+        {
+          "name": "Training new starters"
+        }
+      ]
+    }
+  ],
+  "projects": [],
+  "systems": [],
+  "practices": [],
+  "certifications": [],
+  "education": [],
+  "achievements": [],
+  "testimonials": [],
+  "stats": [],
+  "collections": {
+    "certificates": {
+      "label": "Certificates",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Certificate",
+          "type": "text"
+        },
+        {
+          "key": "body",
+          "label": "Issued by",
+          "type": "text"
+        },
+        {
+          "key": "expires",
+          "label": "Valid until",
+          "type": "date"
+        }
+      ],
+      "items": [
+        {
+          "title": "Food hygiene, level 2",
+          "body": "Example Awards",
+          "expires": "2028-04"
+        }
+      ]
+    }
+  }
+}

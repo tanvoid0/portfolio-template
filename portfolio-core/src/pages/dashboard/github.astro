@@ -1,0 +1,91 @@
+---
+/**
+ * GitHub: read the repositories, draft project entries from the ones worth
+ * showing, and append them to the public content.
+ *
+ * Appending saves a content draft and hands over to the content screen, which
+ * is where drafts get read and published.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import Field from '@core/ui/Field.astro';
+import PageHeader from '@core/ui/PageHeader.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = true;
+---
+
+<DashboardShell title="GitHub" active="github">
+  <PageHeader title="GitHub">
+    Your own repositories, forks excluded. Drafting reads each one's README, its full language split and its
+    commit count, and proposes a project entry from them. That is also how you judge a repository: the
+    evidence is shown beside every draft, and untick the ones that do not earn a place. Nothing is saved
+    here: the drafts you keep are appended to the public content editor, where you edit them and save.
+  </PageHeader>
+
+  <section class="panel p-6">
+    <div class="flex flex-wrap items-end gap-4">
+      <Field label="First pushed since">
+        <input data-gh-since type="month" value="2024-01" class="field mt-1.5 !w-auto" />
+      </Field>
+      <Field label="Minimum size (KB)">
+        <input data-gh-size type="number" min="0" step="10" value="50" class="field mt-1.5 !w-28" />
+      </Field>
+      <label class="flex items-center gap-2 pb-2 text-sm text-ink-dim">
+        <input data-gh-private type="checkbox" checked class="accent-amber" />
+        Include private
+      </label>
+      <label class="flex items-center gap-2 pb-2 text-sm text-ink-dim">
+        <input data-gh-archived type="checkbox" checked class="accent-amber" />
+        Include archived
+      </label>
+      <button type="button" data-gh-load class={button({ variant: 'primary' })}>Load repositories</button>
+    </div>
+
+    <p data-gh-status class="mt-4 text-sm text-ink-faint"></p>
+
+    <p class="mt-4 border border-line bg-hull-2 px-4 py-3 text-xs leading-relaxed text-ink-faint">
+      A private repository is drafted without its URL: the projects section resolves repository links at build
+      time and bakes them into public HTML. Use a fine-grained, read-only token scoped to Contents and Metadata.
+      <a
+        href="https://github.com/settings/personal-access-tokens/new"
+        rel="noopener noreferrer"
+        target="_blank"
+        class="text-amber underline underline-offset-4 hover:text-ink">Create one</a
+      >, set <span class="text-ink">Repository access</span> to the repositories you want listed and
+      <span class="text-ink">Contents</span> to read-only, then put it in <span class="readout text-ink"
+        >GITHUB_TOKEN</span
+      >. GitHub shows the token once.
+    </p>
+  </section>
+
+  <div data-gh-results hidden class="mt-6">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <p class="placard">Repositories <span data-gh-count></span></p>
+      <div class="flex gap-2">
+        <button type="button" data-gh-none class={button({ size: 'sm' })}>Select none</button>
+        <button type="button" data-gh-draft class={button({ variant: 'primary', size: 'sm' })}>
+          Draft selected
+        </button>
+      </div>
+    </div>
+    <div data-gh-rows class="mt-4 max-h-[36rem] space-y-px overflow-y-auto bg-line"></div>
+  </div>
+
+  <div data-gh-drafts hidden class="mt-8">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
+      <p class="placard">
+        Drafts <span data-gh-draft-count></span>
+        <span class="text-ink-faint">/ untick what you do not want</span>
+      </p>
+      <button type="button" data-gh-append class={button({ variant: 'primary', size: 'sm' })}>
+        Append to public content
+      </button>
+    </div>
+    <div data-gh-draft-rows class="mt-4 space-y-px bg-line"></div>
+  </div>
+
+  <script>
+    import { initGithub } from '@core/scripts/dashboard/github';
+    initGithub();
+  </script>
+</DashboardShell>

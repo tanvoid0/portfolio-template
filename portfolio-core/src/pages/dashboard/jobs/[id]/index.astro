@@ -1,0 +1,96 @@
+---
+/**
+ * One advert.
+ *
+ * Rendered on demand rather than prerendered: the id is whatever was imported,
+ * and there is no list of them at build time. The server renders only the
+ * frame — the advert itself is fetched by the browser under the session, so
+ * this page is no more readable without a password than the panel it replaced.
+ */
+import DashboardShell from '@core/components/DashboardShell.astro';
+import Icon from '@profile/components/Icon.astro';
+import { button } from '@core/ui/button';
+
+export const prerender = false;
+
+const { id } = Astro.params;
+---
+
+<DashboardShell title="Advert" active="jobs">
+  <div data-job-id={id}>
+    <a href="/dashboard/jobs" class="placard text-ink-faint transition-colors hover:text-ink">← All adverts</a>
+
+    <section class="panel mt-4 p-6">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h1 data-job-title class="font-display text-xl font-600 tracking-tight text-ink">Loading…</h1>
+          <p data-job-meta class="mt-1 text-sm text-ink-dim"></p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-job-fit class={button({ variant: 'primary' })}>
+            <Icon name="gauge" size={15} />
+            Assess fit
+          </button>
+          <a href={`/dashboard/jobs/${id}/edit`} class={button()}>Edit advert</a>
+          <!-- Shown only once an application exists for this advert. Before it,
+               the only way back to work already started here was the
+               applications list, and nothing on this page said the work had
+               been started at all. -->
+          <a data-job-app href="#" class={button({ variant: 'primary' })} hidden></a>
+          <button type="button" data-job-use class={button()}>Use for CV &amp; letter</button>
+          <a data-job-link href="#" target="_blank" rel="noopener" class={button()} hidden>Open advert</a>
+        </div>
+      </div>
+
+      <!-- Fit -->
+      <div data-fit class="mt-6 border-t border-line pt-6" hidden>
+        <!--
+          Above the score, because it outranks it. The score answers whether you
+          could do this job; this answers whether you could take it, and a job
+          you cannot take is not a job you scored badly on.
+        -->
+        <p data-fit-stop class="mb-5 border-l-2 border-caution bg-hull-2 px-4 py-3 text-sm leading-relaxed text-ink" hidden></p>
+
+        <div class="flex flex-wrap items-start gap-5">
+          <div
+            data-fit-dial
+            class="grid size-20 shrink-0 place-items-center rounded-full border-2 border-line-bright font-display text-2xl font-600 text-ink"
+          >
+            —
+          </div>
+          <div class="min-w-[14rem] flex-1">
+            <h2 class="placard">Fit against your record</h2>
+            <p data-fit-verdict class="mt-1 text-sm leading-relaxed text-ink"></p>
+            <span class="mt-2 block h-2 w-full bg-hull-3">
+              <span data-fit-bar class="block h-full" style="width:0%"></span>
+            </span>
+            <p data-fit-note class="mt-2 text-xs leading-relaxed text-ink-faint"></p>
+          </div>
+        </div>
+
+        <div data-fit-constraints class="mt-6 grid gap-2 sm:grid-cols-2"></div>
+        <div data-fit-requirements class="mt-6 space-y-1.5"></div>
+        <div data-fit-lists class="mt-6 grid gap-6 md:grid-cols-2"></div>
+
+        <p class="mt-5 text-xs leading-relaxed text-ink-faint">
+          Green means your record evidences it, amber that it is partial or adjacent, red that nothing in the record
+          supports it. A red row is never something to claim; it is what to go and get. The four above the list are a
+          separate question and never move the score: they ask whether you could take this job, not whether you could
+          do it.
+        </p>
+      </div>
+
+      <div class="mt-6 border-t border-line pt-4">
+        <h2 class="placard">The advert in full</h2>
+        <!-- Filled by `markdownView`: the advert is markdown, and the same
+             container renders it on the edit page as it is typed. -->
+        <div data-job-text class="mt-3"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { initJobDetail } from '@core/scripts/dashboard/jobs';
+    initJobDetail();
+  </script>
+</DashboardShell>
